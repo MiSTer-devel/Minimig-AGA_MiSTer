@@ -30,6 +30,11 @@
 
 // B80400..B807FF CLUT : 256 * 32bits 00 / RR / GG / BB
 
+// The base address is committed as a whole when its low word is written:
+// a write to B80100 goes to a holding register, a write to B80102 loads
+// base = {held high word, low word} in one clock.  A longword write from the
+// CPU (high word first) therefore never shows the scaler a half-updated base.
+
 module rtg
 (
 	input             clk,           // clock
@@ -57,6 +62,7 @@ module rtg
 );
 
 reg [23:0] rpal;
+reg [15:0] base_hi;
 
 wire r_en  = aen && (rs[11:4]  == 'h10);
 wire r_pal = aen && (rs[11:10] == 1);
@@ -67,8 +73,8 @@ always @(posedge clk) begin
 	else if(wr) begin
 		if(r_en) begin
 			case(rs[3:1])
-				0: base[31:16] <= data_in;
-				1: base[15:0]  <= data_in;
+				0: base_hi     <= data_in;
+				1: base        <= {base_hi, data_in};
 				2: format      <= data_in[4:0];
 				3: ena         <= data_in[0];
 				4: hsize       <= data_in[11:0];
@@ -88,7 +94,7 @@ always @(posedge clk) begin
 	dout <= 16'h0000;
 	if(r_en) begin
 		case(rs[3:1])
-			0: dout <= base[31:16];
+			0: dout <= base_hi;
 			1: dout <= base[15:0];
 			2: dout <= format;
 			3: dout <= ena;
