@@ -4,6 +4,32 @@ This is a port of the minimig core to the [MiSTer board](https://github.com/MiST
 
 [Minimig](http://en.wikipedia.org/wiki/Minimig) (short for Mini Amiga) is an open source re-implementation of an Amiga using a field-programmable gate array (FPGA). Original Minimig author is Dennis van Weeren.
 
+## Building
+
+With Quartus Prime Standard 25.1 installed at
+`/home/solskogen/altera_lite/25.1std`, run:
+
+```sh
+make
+```
+
+The resulting RBF is written to `output_files/Minimig.rbf`. To use another
+Quartus installation, override `QUARTUS_ROOT` with the path to its `quartus`
+directory:
+
+```sh
+make QUARTUS_ROOT=/path/to/quartus
+```
+
+Individual flows are available as `synth`, `fit`, `asm`, and `timing`; use
+`make clean` to remove Quartus build products.
+
+The standard build already uses all physical CPU cores (16 on the reference
+machine). The individual flows and `fast` target accept a job override such as
+`make fast JOBS=8`. Fast mode uses reduced synthesis and fitter effort; on the
+reference machine it cuts a clean build from about 12 to 9 minutes, but it does
+not meet setup timing for this design and must be used only for compile checks.
+
 [Amiga](http://en.wikipedia.org/wiki/Amiga_500) was - in my opinion - an amazing personal computer, announced around 1984, which - at the time - far surpassed any other personal computer on the market, with advanced graphic & sound capabilities, not to mention its great OS with preemptive multitasking capabilities.
 
 The Minimig-MiSTer variant in this repository has been upgraded with [AGA chipset](http://en.wikipedia.org/wiki/Amiga_Advanced_Graphics_Architecture) capabilites, which allows it to emulate the latest Amiga models ([Amiga 1200](http://en.wikipedia.org/wiki/Amiga_1200)) and (partially) [Amiga CD32](http://en.wikipedia.org/wiki/Amiga_CD32)). Of course it also supports previous OCS/ECS Amigas like [Amiga 500](http://en.wikipedia.org/wiki/Amiga_500), [Amiga 600](http://en.wikipedia.org/wiki/Amiga_600) etc.
