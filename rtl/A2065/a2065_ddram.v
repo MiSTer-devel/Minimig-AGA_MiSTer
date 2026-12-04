@@ -61,7 +61,6 @@ module a2065_ddram (
     reg  sys_req;
     reg  sys_got_resp;
 
-    reg  ack_sync0, ack_sync1;
     reg  rv_sync0, rv_sync1;
     reg [15:0] rd_sync0, rd_sync1;
 
@@ -83,17 +82,12 @@ module a2065_ddram (
             bram_req_wdata <= 0;
             bram_req_rw    <= 1'b0;
             bram_req_be    <= 2'b11;
-            ack_sync0  <= 1'b0;
-            ack_sync1  <= 1'b0;
             rv_sync0   <= 1'b0;
             rv_sync1   <= 1'b0;
             rd_sync0   <= 16'd0;
             rd_sync1   <= 16'd0;
         end else begin
             sys_got_resp <= 1'b0;
-
-            ack_sync0 <= bram_req_ack_audio;
-            ack_sync1 <= ack_sync0;
 
             rv_sync0 <= bram_resp_valid_audio;
             rv_sync1 <= rv_sync0;

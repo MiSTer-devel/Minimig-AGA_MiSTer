@@ -405,15 +405,6 @@ always @(posedge clk)
   			bltbold[15:0] <= bltbdat[15:0];
   end
 
-reg bltbdat_wrtn;		
-always @(posedge clk)
-  if (clk7_en) begin
-  	if (reg_address_in[8:1]==BLTBDAT[8:1])
-  		bltbdat_wrtn <= 1'b1;
-  	else
-  		bltbdat_wrtn <= 1'b0;
-  end
-
 //channel B barrel shifter
 agnus_blitter_barrelshifter barrel_shifter_B
 (
