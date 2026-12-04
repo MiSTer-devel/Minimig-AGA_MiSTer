@@ -588,6 +588,8 @@ ddram_ctrl ram2
 	.mem2_byteenable   (mem2_byteenable),
 	.mem2_write        (mem2_write),
 	.mem2_waitrequest  (mem2_waitrequest),
+	.blt_barrier_req   (rtg_blt_barrier_req),
+	.blt_barrier_ack   (rtg_blt_barrier_ack),
 
 	.cpuWR        (ram_din         ),
 	.cpuAddr      (ram_addr        ),
@@ -633,6 +635,12 @@ wire        mem2_read, mem2_write;
 wire [63:0] mem2_writedata, mem2_readdata;
 wire        mem2_readdatavalid, mem2_waitrequest;
 
+wire [28:0] io_mem_address;
+wire [7:0]  io_mem_burstcount, io_mem_byteenable;
+wire        io_mem_read, io_mem_write;
+wire [63:0] io_mem_writedata, io_mem_readdata;
+wire        io_mem_readdatavalid, io_mem_waitrequest;
+
 wire [28:0] dsnd_addr;
 wire        dsnd_rd, dsnd_busy, dsnd_ready;
 
@@ -661,6 +669,48 @@ a2065_ddram_arbiter dsnd_arb
 	.m1_write        (1'b0),
 	.m1_waitrequest  (dsnd_busy),
 
+	.s_address       (io_mem_address),
+	.s_burstcount    (io_mem_burstcount),
+	.s_read          (io_mem_read),
+	.s_readdata      (io_mem_readdata),
+	.s_readdatavalid (io_mem_readdatavalid),
+	.s_writedata     (io_mem_writedata),
+	.s_byteenable    (io_mem_byteenable),
+	.s_write         (io_mem_write),
+	.s_waitrequest   (io_mem_waitrequest)
+);
+
+wire [28:0] rtg_mem_address;
+wire [7:0]  rtg_mem_burstcount, rtg_mem_byteenable;
+wire        rtg_mem_read, rtg_mem_write;
+wire [63:0] rtg_mem_writedata, rtg_mem_readdata;
+wire        rtg_mem_readdatavalid, rtg_mem_waitrequest;
+
+a2065_ddram_arbiter #(.FAIR(1)) rtg_arb
+(
+	.clk             (clk_114),
+	.rst             (reset_d),
+
+	.m0_address      (io_mem_address),
+	.m0_burstcount   (io_mem_burstcount),
+	.m0_read         (io_mem_read),
+	.m0_readdata     (io_mem_readdata),
+	.m0_readdatavalid(io_mem_readdatavalid),
+	.m0_writedata    (io_mem_writedata),
+	.m0_byteenable   (io_mem_byteenable),
+	.m0_write        (io_mem_write),
+	.m0_waitrequest  (io_mem_waitrequest),
+
+	.m1_address      (rtg_mem_address),
+	.m1_burstcount   (rtg_mem_burstcount),
+	.m1_read         (rtg_mem_read),
+	.m1_readdata     (rtg_mem_readdata),
+	.m1_readdatavalid(rtg_mem_readdatavalid),
+	.m1_writedata    (rtg_mem_writedata),
+	.m1_byteenable   (rtg_mem_byteenable),
+	.m1_write        (rtg_mem_write),
+	.m1_waitrequest  (rtg_mem_waitrequest),
+
 	.s_address       (mem2_address),
 	.s_burstcount    (mem2_burstcount),
 	.s_read          (mem2_read),
@@ -687,6 +737,16 @@ wire        ide_f_irq;
 wire        akiko_f_irq;
 wire  [5:0] ide_f_req;
 wire [15:0] ide_f_readdata;
+
+wire        rtg_blt_busy, rtg_blt_done;
+wire  [3:0] rtg_blt_error, rtg_blt_active_op;
+wire        rtg_blt_start, rtg_blt_abort;
+wire [15:0] rtg_blt_flags, rtg_blt_sstride, rtg_blt_dstride;
+wire [15:0] rtg_blt_width, rtg_blt_height;
+wire [31:0] rtg_blt_src, rtg_blt_dst;
+wire [31:0] rtg_blt_arg0, rtg_blt_arg1, rtg_blt_aux0, rtg_blt_aux1;
+wire  [3:0] rtg_blt_op;
+wire        rtg_blt_barrier_req, rtg_blt_barrier_ack;
 
 // fastchip is working on CPU clock.
 // Only high performance 68020 devices are inside
@@ -729,6 +789,24 @@ fastchip fastchip
 	.rtg_pal_dr   (FB_PAL_DIN        ),
 	.rtg_pal_a    (FB_PAL_ADDR       ),
 	.rtg_pal_wr   (FB_PAL_WR         ),
+	.rtg_blt_busy (rtg_blt_busy      ),
+	.rtg_blt_done (rtg_blt_done      ),
+	.rtg_blt_error(rtg_blt_error     ),
+	.rtg_blt_active_op(rtg_blt_active_op),
+	.rtg_blt_start(rtg_blt_start     ),
+	.rtg_blt_abort(rtg_blt_abort     ),
+	.rtg_blt_flags(rtg_blt_flags     ),
+	.rtg_blt_src  (rtg_blt_src       ),
+	.rtg_blt_dst  (rtg_blt_dst       ),
+	.rtg_blt_sstride(rtg_blt_sstride ),
+	.rtg_blt_dstride(rtg_blt_dstride ),
+	.rtg_blt_width(rtg_blt_width     ),
+	.rtg_blt_height(rtg_blt_height   ),
+	.rtg_blt_arg0 (rtg_blt_arg0      ),
+	.rtg_blt_arg1 (rtg_blt_arg1      ),
+	.rtg_blt_aux0 (rtg_blt_aux0      ),
+	.rtg_blt_aux1 (rtg_blt_aux1      ),
+	.rtg_blt_op   (rtg_blt_op        ),
 
 	.ide_ena      (ide_ena & ide_fast),
 	.ide_irq      (ide_f_irq         ),
@@ -764,6 +842,41 @@ fastchip fastchip
 	.akiko_uio_sec_req   (akiko_sec_req   ),
 	.akiko_uio_rx_busy   (akiko_rx_busy   ),
 	.akiko_uio_nvr_dirty (akiko_nvr_dirty )
+);
+
+rtg_blit rtg_blit
+(
+	.clk            (clk_114),
+	.reset          (reset_d),
+	.start          (rtg_blt_start),
+	.abort          (rtg_blt_abort),
+	.op             (rtg_blt_op),
+	.flags          (rtg_blt_flags),
+	.src            (rtg_blt_src),
+	.dst            (rtg_blt_dst),
+	.sstride        (rtg_blt_sstride),
+	.dstride        (rtg_blt_dstride),
+	.width          (rtg_blt_width),
+	.height         (rtg_blt_height),
+	.arg0           (rtg_blt_arg0),
+	.arg1           (rtg_blt_arg1),
+	.aux0           (rtg_blt_aux0),
+	.aux1           (rtg_blt_aux1),
+	.busy           (rtg_blt_busy),
+	.done           (rtg_blt_done),
+	.error          (rtg_blt_error),
+	.active_op      (rtg_blt_active_op),
+	.barrier_req    (rtg_blt_barrier_req),
+	.barrier_ack    (rtg_blt_barrier_ack),
+	.mem_address    (rtg_mem_address),
+	.mem_burstcount (rtg_mem_burstcount),
+	.mem_read       (rtg_mem_read),
+	.mem_readdata   (rtg_mem_readdata),
+	.mem_readdatavalid(rtg_mem_readdatavalid),
+	.mem_writedata  (rtg_mem_writedata),
+	.mem_byteenable (rtg_mem_byteenable),
+	.mem_write      (rtg_mem_write),
+	.mem_waitrequest(rtg_mem_waitrequest)
 );
 
 

@@ -9,7 +9,10 @@
  */
 `timescale 1ns/1ps
 
-module tb_ddram_arbiter;
+module tb_ddram_arbiter
+#(
+    parameter FAIR = 0
+);
 
     reg clk = 0, rst = 1;
     always #5 clk = ~clk;
@@ -41,7 +44,7 @@ module tb_ddram_arbiter;
         end
     endtask
 
-    a2065_ddram_arbiter dut (
+    a2065_ddram_arbiter #(.FAIR(FAIR)) dut (
         .clk(clk), .rst(rst),
         .m0_address(m0_address), .m0_burstcount(m0_burstcount), .m0_read(m0_read),
         .m0_readdata(m0_readdata), .m0_readdatavalid(m0_readdatavalid),
@@ -148,13 +151,44 @@ module tb_ddram_arbiter;
         m0_address = 29'h400; m0_burstcount = 1; m0_write = 1;
         m1_address = 29'h500; m1_burstcount = 1; m1_write = 1;
         @(negedge clk);
-        check(s_address == 29'h400 && !m0_waitrequest && m1_waitrequest,
-              "m0 wins arbitration against m1");
+        if (FAIR && dut.last_owner == 0)
+            check(s_address == 29'h500 && m0_waitrequest && !m1_waitrequest,
+                  "fair arbitration alternates to m1");
+        else
+            check(s_address == 29'h400 && !m0_waitrequest && m1_waitrequest,
+                  "m0 wins arbitration against m1");
         m0_write = 0;
         @(negedge clk);
         while (m1_waitrequest) @(negedge clk);
         m1_write = 0;
         repeat (2) @(negedge clk);
+
+        // In fair mode the master selected after last_owner=m0 must see
+        // waitrequest low and the unselected master must remain stalled.
+        if (FAIR) begin
+            @(negedge clk);
+            m0_address = 29'h590; m0_burstcount = 1; m0_write = 1;
+            m1_address = 29'h598; m1_burstcount = 1; m1_write = 1;
+            @(negedge clk);
+            if (dut.last_owner == 0)
+                check(s_address == 29'h598 && m0_waitrequest && !m1_waitrequest,
+                      "fair grant selects m1 and acknowledges only m1");
+            else
+                check(s_address == 29'h590 && !m0_waitrequest && m1_waitrequest,
+                      "fair grant selects m0 and acknowledges only m0");
+            if (s_address == 29'h598) begin
+                m1_write = 0;
+                @(negedge clk);
+                while (m0_waitrequest) @(negedge clk);
+                m0_write = 0;
+            end else begin
+                m0_write = 0;
+                @(negedge clk);
+                while (m1_waitrequest) @(negedge clk);
+                m1_write = 0;
+            end
+            repeat (2) @(negedge clk);
+        end
 
         // 4. Burst write from m0 holds the bus for its whole burst.
         @(negedge clk);

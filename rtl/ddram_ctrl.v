@@ -54,6 +54,8 @@ module ddram_ctrl
 	input       [7:0] mem2_byteenable,
 	input             mem2_write,
 	output            mem2_waitrequest,
+	input             blt_barrier_req,
+	output reg        blt_barrier_ack,
 
 	// cpu
 	input      [28:1] cpuAddr,
@@ -97,6 +99,8 @@ reg  [1:0] dma_snoop_bs;
 wire        kept_ok;
 wire [63:0] kept_dat;
 wire        kept_take;
+wire        cache_init_done;
+reg         blt_cache_clr;
 
 cpu_cache_new
 #(.LINE_TAKE(1))
@@ -104,7 +108,7 @@ cpu_cache
 (
 	.clk              (sysclk),                 // clock
 	.rst              (~reset_n | ~cache_rst),  // cache reset
-	.cpu_cache_ctrl   (cpu_cache_ctrl),         // CPU cache control
+	.cpu_cache_ctrl   (cpu_cache_ctrl | {blt_cache_clr,3'b0}), // CPU/RTG cache control
 	.dcache_sw_en     (dcache_sw_en),
 	.cache_inhibit    (cache_inhibit | ramshared), // cache inhibit
 	.cpu_cs           (ramsel),                 // cpu activity
@@ -131,7 +135,8 @@ cpu_cache
 	.cpu_long         (cpuLong1 & ~ramshared),
 	.cpu_dat_w_lo     (cpuWR_lo),
 	.cpu_dat_hi       (cpuRD_hi),
-	.cpu_ack_l        (cache_hit_l)
+	.cpu_ack_l        (cache_hit_l),
+	.cache_init_done  (cache_init_done)
 );
 
 // write buffer, enables CPU to continue while a write is in progress
@@ -467,6 +472,45 @@ reg [28:3] nx_a1;
 assign     nx_a_nx  = sb_up ? nx_a + 1'd1 : nx_a - 1'd1;
 assign     nx_a1_nx = sb_up ? nx_a1 + 1'd1 : nx_a1 - 1'd1;
 wire       m2_req  = q2_v;
+reg [1:0] barrier_state;
+reg       barrier_saw_clear;
+localparam BARRIER_IDLE = 2'd0, BARRIER_DRAIN = 2'd1,
+           BARRIER_CLEAR = 2'd2;
+
+always @(posedge sysclk) begin
+	blt_barrier_ack <= 1'b0;
+	blt_cache_clr <= 1'b0;
+
+	if (~reset_n) begin
+		barrier_state <= BARRIER_IDLE;
+		barrier_saw_clear <= 1'b0;
+	end else begin
+		case (barrier_state)
+			BARRIER_IDLE: begin
+				if (blt_barrier_req)
+					barrier_state <= BARRIER_DRAIN;
+			end
+			BARRIER_DRAIN: begin
+				if (!wq_any && !stg_v && !dma_write_req && !dma_read_req &&
+				    state == 3'd0 && !ram_rd && !ram_we) begin
+					blt_cache_clr <= 1'b1;
+					barrier_saw_clear <= 1'b0;
+					barrier_state <= BARRIER_CLEAR;
+				end
+			end
+			BARRIER_CLEAR: begin
+				if (!cache_init_done)
+					barrier_saw_clear <= 1'b1;
+				if (barrier_saw_clear && cache_init_done) begin
+					blt_barrier_ack <= 1'b1;
+					barrier_state <= BARRIER_IDLE;
+				end
+			end
+			default: barrier_state <= BARRIER_IDLE;
+		endcase
+	end
+end
+
 function in_buf(input [28:3] a);
 	in_buf = ((sb_v | sb_wait) && (sb_a == a)) || ((sc_v | sc_wait) && (sc_a == a));
 endfunction
@@ -513,6 +557,8 @@ always @ (posedge sysclk) begin
 	e_rs_a  = 0;
 	e_issue = 0;
 	e_drop  = 0;
+	if (blt_cache_clr)
+		e_drop = 1'b1;
 
 	cache_fill <= 0;
 	ddr_data <= dout[{ba, 4'b0000} +:16];

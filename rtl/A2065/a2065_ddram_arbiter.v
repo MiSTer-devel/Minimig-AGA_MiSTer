@@ -29,7 +29,8 @@ module a2065_ddram_arbiter #(
     parameter ADDR_W  = 29,
     parameter DATA_W  = 64,
     parameter BURST_W = 8,
-    parameter BYTE_W  = 8
+    parameter BYTE_W  = 8,
+    parameter FAIR    = 0
 )(
     input  wire                clk,
     input  wire                rst,
@@ -79,13 +80,17 @@ module a2065_ddram_arbiter #(
     wire m0_req = m0_read | m0_write;
     wire m1_req = m1_read | m1_write;
 
-    // While idle, m0 wins outright; m1 is granted only when m0 is quiet.
-    wire       start_m0 = !busy && m0_req;
-    wire       start_m1 = !busy && !m0_req && m1_req;
-    wire       sel      = busy ? owner : (m0_req ? M0 : M1);
-    (* keep *) wire sel_a  = busy ? owner : (m0_req ? M0 : M1);
-    (* keep *) wire sel_d0 = busy ? owner : (m0_req ? M0 : M1);
-    (* keep *) wire sel_d1 = busy ? owner : (m0_req ? M0 : M1);
+    reg last_owner;
+    wire choose_m0 = !FAIR ? (m0_req || !m1_req) :
+        (!m1_req || (m0_req && last_owner == M1));
+    wire choose_m1 = !choose_m0 && m1_req;
+
+    wire       start_m0 = !busy && m0_req && choose_m0;
+    wire       start_m1 = !busy && m1_req && choose_m1;
+    wire       sel      = busy ? owner : (choose_m0 ? M0 : M1);
+    (* keep *) wire sel_a  = busy ? owner : (choose_m0 ? M0 : M1);
+    (* keep *) wire sel_d0 = busy ? owner : (choose_m0 ? M0 : M1);
+    (* keep *) wire sel_d1 = busy ? owner : (choose_m0 ? M0 : M1);
     wire       starting = start_m0 | start_m1;
 
     wire [BURST_W-1:0] sel_burstcount = (sel == M0) ? m0_burstcount : m1_burstcount;
@@ -105,11 +110,13 @@ module a2065_ddram_arbiter #(
             owner         <= M0;
             owner_is_read <= 1'b0;
             beats_left    <= 0;
+            last_owner    <= M1;
         end
         else if (!busy) begin
             if (starting && !s_waitrequest) begin
                 owner         <= sel;
                 owner_is_read <= sel_read;
+                last_owner    <= sel;
                 if (sel_read) begin
                     // The whole read burst is issued as one command; every
                     // beat is still outstanding until its data comes back.
@@ -154,12 +161,13 @@ module a2065_ddram_arbiter #(
     // which in turn would keep it held off — a deadlock that never lets the
     // 68k reach fast RAM. Only a master that genuinely cannot have the bus
     // right now is stalled.
-    assign m0_waitrequest = (busy && owner == M1) ? 1'b1          // m1 mid-burst
-                                                  : s_waitrequest;
+    assign m0_waitrequest = busy ?
+                              (owner == M0 ? s_waitrequest : 1'b1) :
+                              (choose_m0 ? s_waitrequest : 1'b1);
 
-    assign m1_waitrequest = (busy && owner == M1) ? s_waitrequest // m1 owns it
-                          : (busy || m0_req)      ? 1'b1          // m0 owns or wants it
-                                                  : s_waitrequest;
+    assign m1_waitrequest = busy ?
+                              (owner == M1 ? s_waitrequest : 1'b1) :
+                              (choose_m1 ? s_waitrequest : 1'b1);
 
     assign m0_readdata       = s_readdata;
     assign m1_readdata       = s_readdata;
