@@ -1564,20 +1564,19 @@ assign SDCD_SPDIF = (mcp_en & ~spdif) ? 1'b0 : 1'bZ;
 `endif
 
 assign HDMI_MCLK = clk_audio;
-wire clk_audio, pll_audio_locked;
+wire clk_audio;
 
 pll_audio pll_audio
 (
 	.refclk(FPGA_CLK3_50),
-	.rst(reset_req),
-	.outclk_0(clk_audio),
-	.locked(pll_audio_locked)
+	.rst(0),
+	.outclk_0(clk_audio)
 );
 
 wire spdif;
 audio_out audio_out
 (
-	.reset(reset | areset | ~pll_audio_locked),
+	.reset(reset | areset),
 	.clk(clk_audio),
 
 	.att(vol_att),
