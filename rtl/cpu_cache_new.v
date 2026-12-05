@@ -55,14 +55,13 @@ module cpu_cache_new
   input             cpu_long,
   input      [15:0] cpu_dat_w_lo,
   output reg [15:0] cpu_dat_hi,
-  output reg        cpu_ack_l
+  output reg        cpu_ack_l,
+  output reg        cache_init_done
 );
 
 
 //// internal signals ////
 
-// cache init
-reg           cache_init_done;
 // state
 reg   [3:0] cpu_sm_state;
 reg   [3:0] sdr_sm_state;
@@ -547,6 +546,7 @@ always @ (posedge clk) begin
         fill_snooped <= 1'b0;
         cpu_sm_state <= CPU_SM_IDLE;
       end
+      default: cpu_sm_state <= CPU_SM_IDLE;
     endcase
     if (fill_active && snoop_act
         && (snoop_adr[10:3] == fill_idx) && (snoop_adr[28:11] == fill_tag))
@@ -627,6 +627,7 @@ always @ (posedge clk) begin
         sdr_sm_dram1_we <= sdr_dtag1_match && sdr_dtag1_valid && cc_den;
         sdr_sm_state <= SDR_SM_IDLE;
       end
+      default: sdr_sm_state <= SDR_SM_INIT0;
     endcase
   end
 end
