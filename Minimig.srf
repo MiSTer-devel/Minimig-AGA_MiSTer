@@ -36,3 +36,71 @@
 { "" "" "" "altera_pll.v" {  } {  } 0 9999 "" 0 0 "Design Software" 0 -1 0 ""}
 { "" "" "" "altera_cyclonev_pll.v" {  } {  } 0 9999 "" 0 0 "Design Software" 0 -1 0 ""}
 { "" "" "" "altera_pll_reconfig_core.v" {  } {  } 0 9999 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Verilog HDL warning at cpu_cycles.v(55): object cyc_rom used but never assigned" {  } {  } 0 10858 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Verilog HDL warning at cpu_cycles.v(56): object ea_rom used but never assigned" {  } {  } 0 10858 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Verilog HDL or VHDL warning at cpu_cache_new.v(108): object \"cpu_sm_dline0_we\" assigned a value but never read" {  } {  } 0 10036 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Verilog HDL or VHDL warning at cpu_cache_new.v(109): object \"cpu_sm_dline1_we\" assigned a value but never read" {  } {  } 0 10036 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Verilog HDL or VHDL warning at cpu_cache_new.v(110): object \"cpu_sm_line_idx\" assigned a value but never read" {  } {  } 0 10036 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Verilog HDL or VHDL warning at cpu_cache_new.v(111): object \"cpu_sm_line_dat\" assigned a value but never read" {  } {  } 0 10036 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Verilog HDL or VHDL warning at cpu_cache_new.v(117): object \"cpu_sm_long\" assigned a value but never read" {  } {  } 0 10036 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Inferred RAM node \"emu:emu\|minimig:minimig\|cdtv_bridge:cdtv_bridge_inst\|cmd_in_fifo_rtl_0\" from synchronous design logic.  Pass-through logic has been added to match the read-during-write behavior of the original design." {  } {  } 0 276020 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Inferred RAM node \"emu:emu\|minimig:minimig\|toccata:toccata_board\|toccata_fifo:myfifo\|fifo_array_rtl_0\" from synchronous design logic.  Pass-through logic has been added to match the read-during-write behavior of the original design." {  } {  } 0 276020 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Inferred RAM node \"emu:emu\|fastchip:fastchip\|akiko:akiko\|g_cd.subbuf_rtl_0\" from synchronous design logic.  Pass-through logic has been added to match the read-during-write behavior of the original design." {  } {  } 0 276020 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Inferred RAM node \"emu:emu\|ddram_ctrl:ram2\|wq_dh_rtl_0\" from synchronous design logic.  Pass-through logic has been added to match the read-during-write behavior of the original design." {  } {  } 0 276020 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Inferred RAM node \"emu:emu\|ddram_ctrl:ram2\|wq_dl_rtl_0\" from synchronous design logic.  Pass-through logic has been added to match the read-during-write behavior of the original design." {  } {  } 0 276020 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away the following node(s):" {  } {  } 0 14284 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away the following LCELL buffer node(s):" {  } {  } 0 14285 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|pll:pll\|pll_0002:pll_inst\|altera_pll:altera_pll_i\|cntsel_temp[4]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|pll:pll\|pll_0002:pll_inst\|altera_pll:altera_pll_i\|cntsel_temp[3]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|pll:pll\|pll_0002:pll_inst\|altera_pll:altera_pll_i\|cntsel_temp[2]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|pll:pll\|pll_0002:pll_inst\|altera_pll:altera_pll_i\|cntsel_temp[1]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|pll:pll\|pll_0002:pll_inst\|altera_pll:altera_pll_i\|cntsel_temp[0]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|pll:pll\|pll_0002:pll_inst\|altera_pll:altera_pll_i\|gnd\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"pll_hdmi:pll_hdmi\|pll_hdmi_0002:pll_hdmi_inst\|altera_pll:altera_pll_i\|cntsel_temp[4]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"pll_hdmi:pll_hdmi\|pll_hdmi_0002:pll_hdmi_inst\|altera_pll:altera_pll_i\|cntsel_temp[3]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"pll_hdmi:pll_hdmi\|pll_hdmi_0002:pll_hdmi_inst\|altera_pll:altera_pll_i\|cntsel_temp[2]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"pll_hdmi:pll_hdmi\|pll_hdmi_0002:pll_hdmi_inst\|altera_pll:altera_pll_i\|cntsel_temp[1]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"pll_hdmi:pll_hdmi\|pll_hdmi_0002:pll_hdmi_inst\|altera_pll:altera_pll_i\|cntsel_temp[0]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"pll_hdmi:pll_hdmi\|pll_hdmi_0002:pll_hdmi_inst\|altera_pll:altera_pll_i\|gnd\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away the following RAM node(s):" {  } {  } 0 14285 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_hamgenerator:ham0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[12]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_hamgenerator:ham0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[13]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_hamgenerator:ham0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[14]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_hamgenerator:ham0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[15]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_hamgenerator:ham0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[28]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_hamgenerator:ham0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[29]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_hamgenerator:ham0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[30]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_hamgenerator:ham0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[31]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_colortable:clut0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[12]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_colortable:clut0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[13]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_colortable:clut0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[14]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_colortable:clut0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[15]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_colortable:clut0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[28]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_colortable:clut0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[29]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_colortable:clut0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[30]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|minimig:minimig\|denise:DENISE1\|denise_colortable:clut0\|denise_colortable_ram_mf:clut\|altsyncram:altsyncram_component\|altsyncram_8612:auto_generated\|q_b[31]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|ddram_ctrl:ram2\|cpu_cache_new:cpu_cache\|dpram:dtram\|dpram_dif:ram\|altsyncram:altsyncram_component\|altsyncram_d834:auto_generated\|q_a[36]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|ddram_ctrl:ram2\|cpu_cache_new:cpu_cache\|dpram:itram\|dpram_dif:ram\|altsyncram:altsyncram_component\|altsyncram_d834:auto_generated\|q_a[36]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|sdram_ctrl:ram1\|cpu_cache_new:cpu_cache\|dpram:dtram\|dpram_dif:ram\|altsyncram:altsyncram_component\|altsyncram_d834:auto_generated\|q_a[36]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|sdram_ctrl:ram1\|cpu_cache_new:cpu_cache\|dpram:itram\|dpram_dif:ram\|altsyncram:altsyncram_component\|altsyncram_d834:auto_generated\|q_a[36]\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Tri-state node(s) do not directly drive top-level pin(s)" {  } {  } 0 13046 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Converted tri-state buffer \"emu:emu\|SD_CS\" feeding internal logic into a wire" {  } {  } 0 13049 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "53 hierarchies have connectivity warnings - see the Connectivity Checks report folder" {  } {  } 0 12241 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|cpu_wrapper:cpu_wrapper\|fx68k:cpu_inst_o\|nanoRom:nanoRom\|altsyncram:nRam_rtl_0\|altsyncram_27d1:auto_generated\|ram_block1a2\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|cpu_wrapper:cpu_wrapper\|fx68k:cpu_inst_o\|nanoRom:nanoRom\|altsyncram:nRam_rtl_0\|altsyncram_27d1:auto_generated\|ram_block1a23\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Open-drain buffer(s) that do not directly drive top-level pin(s) are removed" {  } {  } 0 13050 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Converted the fanout from the open-drain buffer \"emu:emu\|SD_SCK\" to the node \"emu:emu\|SD_SCK\" into a wire" {  } {  } 0 13051 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Converted the fanout from the open-drain buffer \"emu:emu\|SD_MOSI\" to the node \"emu:emu\|SD_MOSI\" into a wire" {  } {  } 0 13051 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"pll_cfg_hdmi:pll_cfg_hdmi\|phase_done\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Synthesized away node \"emu:emu\|pll_cfg:pll_cfg\|altera_pll_reconfig_top:pll_cfg_inst\|altera_pll_reconfig_core:NM28_reconfig.reconfig_core.altera_pll_reconfig_core_inst0\|phase_done\"" {  } {  } 0 14320 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Converted the fanout from the open-drain buffer \"HDMI_I2C_SCL\" to the node \"hdmi_scl_en\" into a wire" {  } {  } 0 13051 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Output pins are stuck at VCC or GND" {  } {  } 0 13024 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Pin \"SDRAM_nCS\" is stuck at GND" {  } {  } 0 13410 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Pin \"SDRAM_CKE\" is stuck at VCC" {  } {  } 0 13410 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Design contains 2 input pin(s) that do not drive logic" {  } {  } 0 21074 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "No output dependent on input pin \"SD_SPI_MISO\"" {  } {  } 0 15610 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "No output dependent on input pin \"ADC_SDO\"" {  } {  } 0 15610 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Feature LogicLock is only available with a valid subscription license. You can purchase a software subscription to gain full access to this feature." {  } {  } 0 292013 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Some pins have incomplete I/O assignments. Refer to the I/O Assignment Warnings report for details" {  } {  } 0 15714 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "Design uses Placement Effort Multiplier = 8.0.  Using a Placement Effort Multiplier > 1.0 can increase processing time, especially when used during a second or third fitting attempt." {  } {  } 0 170136 "" 0 0 "Design Software" 0 -1 0 ""}
+{ "" "" "" "51 hierarchies have connectivity warnings - see the Connectivity Checks report folder" {  } {  } 0 12241 "" 0 0 "Design Software" 0 -1 0 ""}
