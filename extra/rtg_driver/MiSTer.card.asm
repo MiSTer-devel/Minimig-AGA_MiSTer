@@ -31,7 +31,6 @@
 
 ;debug
 
-;HasBlitter
 ;blitterhistory
 ;HasSprite
 
@@ -117,7 +116,24 @@ REG_HSIZE   EQU 8
 REG_VSIZE   EQU 10
 REG_STRIDE  EQU 12
 REG_ID      EQU 14
+REG_BLT_CAPS       EQU $10
+REG_BLT_VERSION    EQU $12
+REG_BLT_STATUS     EQU $14
+REG_BLT_MAX_WIDTH  EQU $16
+REG_BLT_MAX_HEIGHT EQU $18
+REG_BLT_COMMAND    EQU $1A
+REG_BLT_FLAGS      EQU $1C
+REG_BLT_SRC        EQU $20
+REG_BLT_DST        EQU $24
+REG_BLT_SSTRIDE    EQU $28
+REG_BLT_DSTRIDE    EQU $2A
+REG_BLT_WIDTH      EQU $2C
+REG_BLT_HEIGHT     EQU $2E
+REG_BLT_ARG0       EQU $30
 REG_PALETTE EQU $300
+
+RI_MEMORY   EQU 0
+RI_BPR      EQU 4
 
 ;------------------------------------------------------------------------------
 ProgStart:
@@ -176,7 +192,7 @@ MinimigCard:
         dc.b    'MiSTer.card',0,0
         dc.b    '$VER: '
 IDString:
-        dc.b    'MiSTer.card 0.2 (1.Nov.2026)',0
+        dc.b    'MiSTer.card 0.3 (6.Dec.2026)',0
         dc.b    0
 expansionLibName:
         dc.b    'expansion.library',0
@@ -502,16 +518,6 @@ InitCard:
 ;       lea     SetInterrupt(pc),a1
 ;       move.l  a1,PSSO_BoardInfo_SetInterrupt(a2)
 
-        IFD     HasBlitter
-        ori.l   #(1<<15),PSSO_BoardInfo_Flags(a2)       ; BIF_BLITTER
-        lea     BlitRectNoMaskComplete(pc),a1
-        move.l  a1,PSSO_BoardInfo_BlitRectNoMaskComplete(a2)
-        lea     BlitRect(pc),a1
-        move.l  a1,PSSO_BoardInfo_BlitRect(a2)
-        lea     WaitBlitter(pc),a1
-        move.l  a1,PSSO_BoardInfo_WaitBlitter(a2)
-        ENDC
-
         IFD     HasSprite
         ori.l   #(1<<0),PSSO_BoardInfo_Flags(a2)        ; BIF_HARDWARESPRITE
         lea     SetSprite(pc),a1
@@ -529,6 +535,24 @@ InitCard:
         move.l  PSSO_BoardInfo_MemorySize(a2),(PSSO_BoardInfo_MemorySpaceSize,a2)
 
         movea.l PSSO_BoardInfo_RegisterBase(a2),a0
+
+        cmpi.w  #$0100,REG_BLT_VERSION(a0)
+        bne.b   .no_blitter
+        move.w  REG_BLT_CAPS(a0),d0
+        andi.w  #$00e3,d0
+        cmpi.w  #$00e3,d0
+        bne.b   .no_blitter
+
+        ori.l   #(1<<15),PSSO_BoardInfo_Flags(a2)       ; BIF_BLITTER
+        lea     FillRect(pc),a1
+        move.l  a1,PSSO_BoardInfo_FillRect(a2)
+        lea     BlitRectNoMaskComplete(pc),a1
+        move.l  a1,PSSO_BoardInfo_BlitRectNoMaskComplete(a2)
+        lea     BlitRect(pc),a1
+        move.l  a1,PSSO_BoardInfo_BlitRect(a2)
+        lea     WaitBlitter(pc),a1
+        move.l  a1,PSSO_BoardInfo_WaitBlitter(a2)
+.no_blitter:
 
         moveq   #-1,d0
 .exit:
@@ -822,6 +846,337 @@ WaitVerticalSync:
 ; On minimig can simply use VPOSR for this
 
 .wait_done:
+        rts
+
+;------------------------------------------------------------------------------
+GetBlitBytesPerPixel:
+;------------------------------------------------------------------------------
+;  d7: RGBFTYPE
+;  d6: bytes per pixel, zero if unsupported
+
+        moveq   #1,d6
+        cmpi.l  #1,d7
+        beq.b   .exit
+        moveq   #2,d6
+        cmpi.l  #4,d7
+        beq.b   .exit
+        moveq   #3,d6
+        cmpi.l  #3,d7
+        beq.b   .exit
+        moveq   #4,d6
+        cmpi.l  #8,d7
+        beq.b   .exit
+        moveq   #0,d6
+.exit:
+        rts
+
+;------------------------------------------------------------------------------
+WaitBlitter:
+;------------------------------------------------------------------------------
+;  a0: struct BoardInfo
+
+        movem.l d0/a0,-(sp)
+        movea.l PSSO_BoardInfo_RegisterBase(a0),a0
+.wait:
+        move.w  REG_BLT_STATUS(a0),d0
+        btst    #0,d0
+        bne.b   .wait
+        movem.l (sp)+,d0/a0
+        rts
+
+;------------------------------------------------------------------------------
+FillRect:
+;------------------------------------------------------------------------------
+;  a0: struct BoardInfo
+;  a1: struct RenderInfo
+;  d0.w: X
+;  d1.w: Y
+;  d2.w: Width
+;  d3.w: Height
+;  d4.l: Pen
+;  d5.b: Mask
+;  d7.l: RGBFTYPE
+;
+; The hardware fill pattern repeats every four bytes.  Therefore 24-bit
+; pixels and masked chunky pixels remain with Picasso96's software fallback.
+
+        movem.l d1-d7/a2-a5,-(sp)
+
+        bsr     GetBlitBytesPerPixel
+        tst.b   d6
+        beq     .fill_fallback
+        cmpi.b  #3,d6
+        beq     .fill_fallback
+        cmpi.b  #1,d6
+        bne.b   .fill_mask_ok
+        cmpi.b  #$ff,d5
+        bne     .fill_fallback
+.fill_mask_ok:
+
+        tst.w   d0
+        bmi     .fill_fallback
+        tst.w   d1
+        bmi     .fill_fallback
+        tst.w   d2
+        ble     .fill_fallback
+        tst.w   d3
+        ble     .fill_fallback
+
+        and.l   #$ffff,d2
+        mulu.w  d6,d2
+        and.l   #$ffff,d3
+
+        movea.l PSSO_BoardInfo_RegisterBase(a0),a3
+        moveq   #0,d5
+        move.w  REG_BLT_MAX_WIDTH(a3),d5
+        cmp.l   d5,d2
+        bhi     .fill_fallback
+        moveq   #0,d5
+        move.w  REG_BLT_MAX_HEIGHT(a3),d5
+        cmp.l   d5,d3
+        bhi     .fill_fallback
+
+        moveq   #0,d5
+        move.w  RI_BPR(a1),d5
+        ble     .fill_fallback
+        cmp.l   d2,d5
+        bcs     .fill_fallback
+
+        movea.l RI_MEMORY(a1),a4
+        suba.l  PSSO_BoardInfo_MemoryBase(a0),a4
+        cmpa.l  #MEMORY_SIZE,a4
+        bhs     .fill_fallback
+
+        and.l   #$ffff,d0
+        mulu.w  d6,d0
+        adda.l  d0,a4
+        and.l   #$ffff,d1
+        mulu.w  RI_BPR(a1),d1
+        adda.l  d1,a4
+
+        move.l  d3,d5
+        subq.l  #1,d5
+        mulu.w  RI_BPR(a1),d5
+        add.l   d2,d5
+        move.l  a4,d0
+        add.l   d5,d0
+        cmpi.l  #MEMORY_SIZE,d0
+        bhi     .fill_fallback
+
+        cmpi.b  #1,d6
+        bne.b   .fill_word_pattern
+        andi.l  #$ff,d4
+        move.l  d4,d5
+        lsl.l   #8,d5
+        or.l    d5,d4
+        move.l  d4,d5
+        swap    d5
+        or.l    d5,d4
+        bra.b   .fill_pattern_ready
+.fill_word_pattern:
+        cmpi.b  #2,d6
+        bne.b   .fill_pattern_ready
+        andi.l  #$ffff,d4
+        move.l  d4,d5
+        swap    d5
+        or.l    d5,d4
+.fill_pattern_ready:
+
+        bsr     WaitBlitter
+        move.w  d6,d0
+        subq.w  #1,d0
+        move.w  d0,REG_BLT_FLAGS(a3)
+        move.l  a4,REG_BLT_DST(a3)
+        move.w  RI_BPR(a1),REG_BLT_DSTRIDE(a3)
+        move.w  d2,REG_BLT_WIDTH(a3)
+        move.w  d3,REG_BLT_HEIGHT(a3)
+        move.l  d4,REG_BLT_ARG0(a3)
+        move.w  #1,REG_BLT_COMMAND(a3)
+        bsr     WaitBlitter
+
+        moveq   #1,d0
+        bra.b   .fill_exit
+.fill_fallback:
+        moveq   #0,d0
+.fill_exit:
+        movem.l (sp)+,d1-d7/a2-a5
+        rts
+
+;------------------------------------------------------------------------------
+BlitRect:
+;------------------------------------------------------------------------------
+;  a0: struct BoardInfo
+;  a1: struct RenderInfo
+;  d0.w: SrcX
+;  d1.w: SrcY
+;  d2.w: DstX
+;  d3.w: DstY
+;  d4.w: Width
+;  d5.w: Height
+;  d6.b: Mask
+;  d7.l: RGBFTYPE
+
+        cmpi.l  #1,d7
+        bne.b   .copy_mask_ok
+        cmpi.b  #$ff,d6
+        bne.b   .copy_fallback
+.copy_mask_ok:
+        move.l  a1,a2
+        bra.b   BlitRectCommon
+.copy_fallback:
+        moveq   #0,d0
+        rts
+
+;------------------------------------------------------------------------------
+BlitRectNoMaskComplete:
+;------------------------------------------------------------------------------
+;  a0: struct BoardInfo
+;  a1: struct RenderInfo (source)
+;  a2: struct RenderInfo (destination)
+;  d0.w: SrcX
+;  d1.w: SrcY
+;  d2.w: DstX
+;  d3.w: DstY
+;  d4.w: Width
+;  d5.w: Height
+;  d6.b: Minterm
+;  d7.l: RGBFTYPE
+
+        cmpi.b  #12,d6                 ; SRC
+        bne.b   .complete_fallback
+        bra.b   BlitRectCommon
+.complete_fallback:
+        moveq   #0,d0
+        rts
+
+;------------------------------------------------------------------------------
+BlitRectCommon:
+;------------------------------------------------------------------------------
+
+        movem.l d1-d7/a2-a5,-(sp)
+
+        bsr     GetBlitBytesPerPixel
+        tst.b   d6
+        beq     .copy_fallback
+
+        tst.w   d0
+        bmi     .copy_fallback
+        tst.w   d1
+        bmi     .copy_fallback
+        tst.w   d2
+        bmi     .copy_fallback
+        tst.w   d3
+        bmi     .copy_fallback
+        tst.w   d4
+        ble     .copy_fallback
+        tst.w   d5
+        ble     .copy_fallback
+
+        move.w  RI_BPR(a2),d7
+        cmp.w   RI_BPR(a1),d7
+        bne     .copy_fallback
+        tst.w   d7
+        ble     .copy_fallback
+
+        and.l   #$ffff,d4
+        mulu.w  d6,d4
+        and.l   #$ffff,d5
+
+        movea.l PSSO_BoardInfo_RegisterBase(a0),a3
+
+        movea.l RI_MEMORY(a1),a4
+        suba.l  PSSO_BoardInfo_MemoryBase(a0),a4
+        movea.l RI_MEMORY(a2),a5
+        suba.l  PSSO_BoardInfo_MemoryBase(a0),a5
+        cmpa.l  #MEMORY_SIZE,a4
+        bhs     .copy_fallback
+        cmpa.l  #MEMORY_SIZE,a5
+        bhs     .copy_fallback
+
+        and.l   #$ffff,d0
+        mulu.w  d6,d0
+        adda.l  d0,a4
+        and.l   #$ffff,d1
+        mulu.w  RI_BPR(a1),d1
+        adda.l  d1,a4
+        and.l   #$ffff,d2
+        mulu.w  d6,d2
+        adda.l  d2,a5
+        and.l   #$ffff,d3
+        mulu.w  RI_BPR(a2),d3
+        adda.l  d3,a5
+
+        moveq   #0,d7
+        cmpa.l  a4,a5
+        bls.b   .copy_forward
+        moveq   #4,d7                   ; reverse row order
+.copy_forward:
+
+        moveq   #0,d0
+        move.w  REG_BLT_MAX_WIDTH(a3),d0
+        cmp.l   d0,d4
+        bhi     .copy_fallback
+        moveq   #0,d0
+        move.w  REG_BLT_MAX_HEIGHT(a3),d0
+        cmp.l   d0,d5
+        bhi     .copy_fallback
+
+        moveq   #0,d0
+        move.w  RI_BPR(a1),d0
+        cmp.l   d4,d0
+        bcs     .copy_fallback
+
+        move.l  d5,d0
+        subq.l  #1,d0
+        mulu.w  RI_BPR(a1),d0
+        add.l   d4,d0
+        move.l  a4,d1
+        add.l   d0,d1
+        cmpi.l  #MEMORY_SIZE,d1
+        bhi     .copy_fallback
+
+        move.l  d5,d0
+        subq.l  #1,d0
+        mulu.w  RI_BPR(a2),d0
+        add.l   d4,d0
+        move.l  a5,d1
+        add.l   d0,d1
+        cmpi.l  #MEMORY_SIZE,d1
+        bhi     .copy_fallback
+
+        bsr     WaitBlitter
+
+        tst.b   d7
+        beq.b   .copy_write
+        move.l  d5,d0
+        subq.l  #1,d0
+        mulu.w  RI_BPR(a1),d0
+        adda.l  d0,a4
+        move.l  d5,d0
+        subq.l  #1,d0
+        mulu.w  RI_BPR(a2),d0
+        adda.l  d0,a5
+.copy_write:
+
+        move.w  d6,d0
+        subq.w  #1,d0
+        or.w    d7,d0
+        move.w  d0,REG_BLT_FLAGS(a3)
+        move.l  a4,REG_BLT_SRC(a3)
+        move.l  a5,REG_BLT_DST(a3)
+        move.w  RI_BPR(a1),REG_BLT_SSTRIDE(a3)
+        move.w  RI_BPR(a2),REG_BLT_DSTRIDE(a3)
+        move.w  d4,REG_BLT_WIDTH(a3)
+        move.w  d5,REG_BLT_HEIGHT(a3)
+        move.w  #2,REG_BLT_COMMAND(a3)
+        bsr     WaitBlitter
+
+        moveq   #1,d0
+        bra.b   .copy_exit
+.copy_fallback:
+        moveq   #0,d0
+.copy_exit:
+        movem.l (sp)+,d1-d7/a2-a5
         rts
 
 ;------------------------------------------------------------------------------

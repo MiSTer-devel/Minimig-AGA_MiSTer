@@ -13,6 +13,7 @@ set_global_assignment -name QIP_FILE rtl/akiko.qip
 set_global_assignment -name QIP_FILE rtl/cdtv.qip
 set_global_assignment -name VERILOG_FILE rtl/gary.v
 set_global_assignment -name VERILOG_FILE rtl/rtg.v
+set_global_assignment -name VERILOG_FILE rtl/rtg_blit.v
 set_global_assignment -name VERILOG_FILE rtl/chipdma_arb.v
 set_global_assignment -name VERILOG_FILE rtl/memory_router.v
 set_global_assignment -name VERILOG_FILE rtl/fastchip.v
