@@ -112,6 +112,8 @@ Notes:
 
 New video modes will appear in ScreenMode preference. For more screen modes use Picasso96Mode preference (attn: it has awkward interface!)
 
+On cores with the RTG hardware blitter, the bundled `MiSTer.card` automatically accelerates compatible fill and copy operations. Older cores retain Picasso96's software blitter fallback.
+
 **Note: RTG outputs to HDMI primarily as it uses scaler.**
 If you want to see RTG video on VGA output, then set vga_scaler=1 in MiSTer.ini.
 RTG is available only for 68030 and 68EC030 CPU.
