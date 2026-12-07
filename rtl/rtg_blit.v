@@ -102,6 +102,31 @@ localparam [28:0] RTG_DDR_WORD_BASE = 29'h04e00000;
 localparam [23:0] RTG_DDR_BYTE_SIZE = 24'h800000;
 localparam [7:0] MAX_BURST = 8'd64;
 
+// The DDR Avalon port exposes four 16-bit 68000 words per qword.
+function [63:0] ddr_word_bytes;
+	input [63:0] value;
+	begin
+		ddr_word_bytes = {
+			value[55:48], value[63:56],
+			value[39:32], value[47:40],
+			value[23:16], value[31:24],
+			value[7:0],   value[15:8]
+		};
+	end
+endfunction
+
+function [7:0] ddr_byteenable;
+	input [7:0] value;
+	begin
+		ddr_byteenable = {
+			value[6], value[7], value[4], value[5],
+			value[2], value[3], value[0], value[1]
+		};
+	end
+endfunction
+
+wire [63:0] ddr_read_bytes = ddr_word_bytes(mem_readdata);
+
 reg [5:0] state = ST_IDLE;
 reg [3:0] op_r;
 reg [15:0] flags_r;
@@ -138,7 +163,7 @@ dpram #(.addr_width(11), .data_width(64)) row_buffer
 (
 	.clock(clk),
 	.address_a(read_buffer_index[10:0]),
-	.data_a(mem_readdata),
+	.data_a(ddr_read_bytes),
 	.wren_a(row_buffer_write),
 	.q_a(row_unused_q_a),
 	.address_b(row_read_address),
@@ -184,10 +209,10 @@ dpram #(.addr_width(8), .data_width(32)) palette_buffer
 (
 	.clock(clk),
 	.address_a(palette_buffer_write ? {palette_write_index,1'b0} : palette_read_index),
-	.data_a(memory_longword(mem_readdata[31:0])),
+	.data_a(memory_longword(ddr_read_bytes[31:0])),
 	.wren_a(palette_buffer_write),
 	.address_b(palette_buffer_write ? {palette_write_index,1'b0} + 1'b1 : palette_read_index),
-	.data_b(memory_longword(mem_readdata[63:32])),
+	.data_b(memory_longword(ddr_read_bytes[63:32])),
 	.wren_b(palette_buffer_write),
 	.q_a(palette_read_data),
 	.q_b(palette_unused_q_b)
@@ -676,8 +701,8 @@ always @(posedge clk) begin
 
 			ST_FILL_SEND: begin
 				mem_write <= 1'b1;
-				mem_writedata <= pending_data;
-				mem_byteenable <= pending_be;
+				mem_writedata <= ddr_word_bytes(pending_data);
+				mem_byteenable <= ddr_byteenable(pending_be);
 				if (mem_write && !mem_waitrequest) begin
 					mem_write <= 1'b0;
 					cur_dst <= cur_dst + pending_bytes;
@@ -780,8 +805,8 @@ always @(posedge clk) begin
 
 			ST_COPY_SEND: begin
 				mem_write <= 1'b1;
-				mem_writedata <= pending_data;
-				mem_byteenable <= pending_be;
+				mem_writedata <= ddr_word_bytes(pending_data);
+				mem_byteenable <= ddr_byteenable(pending_be);
 				if (mem_write && !mem_waitrequest) begin
 					mem_write <= 1'b0;
 					cur_dst <= cur_dst + pending_bytes;
@@ -818,7 +843,7 @@ always @(posedge clk) begin
 				if (mem_read && !mem_waitrequest)
 					mem_read <= 1'b0;
 				if (mem_readdatavalid) begin
-					line_word <= mem_readdata;
+					line_word <= ddr_read_bytes;
 					state <= ST_LINE_WRITE_PREP;
 				end
 			end
@@ -838,8 +863,8 @@ always @(posedge clk) begin
 
 			ST_LINE_WRITE_SEND: begin
 				mem_write <= 1'b1;
-				mem_writedata <= pending_data;
-				mem_byteenable <= pending_be;
+				mem_writedata <= ddr_word_bytes(pending_data);
+				mem_byteenable <= ddr_byteenable(pending_be);
 				if (mem_write && !mem_waitrequest) begin
 					mem_write <= 1'b0;
 					line_pixel_address <= line_pixel_address + pending_bytes;

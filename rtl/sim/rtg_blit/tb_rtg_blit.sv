@@ -99,8 +99,9 @@ always @(posedge clk) begin
 		if (read_wait) begin
 			read_wait <= read_wait - 1;
 		end else begin
+			// Match ddram_ctrl's 16-bit 68000 CPU word lane ordering.
 			for (integer b = 0; b < 8; b = b + 1)
-				mem_readdata[b*8 +: 8] <= mem[read_address + b];
+				mem_readdata[b*8 +: 8] <= mem[read_address + (b ^ 1)];
 			mem_readdatavalid <= 1'b1;
 			read_address <= read_address + 8;
 			read_left <= read_left - 1;
@@ -116,7 +117,7 @@ always @(posedge clk) begin
 		byte_index = mem_byte_index(mem_address);
 		for (integer b = 0; b < 8; b = b + 1)
 			if (mem_byteenable[b])
-				mem[byte_index + b] <= mem_writedata[b*8 +: 8];
+				mem[byte_index + (b ^ 1)] <= mem_writedata[b*8 +: 8];
 	end
 end
 
