@@ -5,6 +5,7 @@ always #5 clk = ~clk;
 
 reg reset_n = 1'b0;
 reg cache_rst = 1'b0;
+reg [3:0] cpu_cache_ctrl = 4'b0001;
 reg barrier_req = 1'b0;
 wire barrier_ack;
 
@@ -51,7 +52,7 @@ ddram_ctrl dut
 	.reset_n(reset_n),
 	.cache_rst(cache_rst),
 	.cache_inhibit(1'b0),
-	.cpu_cache_ctrl(4'b0001),
+	.cpu_cache_ctrl(cpu_cache_ctrl),
 	.dcache_sw_en(1'b1),
 	.DDRAM_CLK(ddram_clk),
 	.DDRAM_BUSY(ddram_busy),
@@ -175,6 +176,7 @@ endtask
 
 reg [15:0] got;
 reg [63:0] got64;
+integer ack_count;
 localparam [28:1] CPU_WORD = 28'h03800000;
 localparam [28:0] DDR_WORD = 29'h04e00000;
 
@@ -199,6 +201,40 @@ initial begin
 	cpu_read(CPU_WORD, got);
 	if (got != 16'ha55a)
 		$fatal(1, "stale CPU cache after end barrier: got %04x", got);
+
+	// TG68K can leave CACR's clear bit set after the CPU-requested clear.
+	@(negedge clk);
+	cpu_cache_ctrl = 4'b1001;
+	repeat (600) @(negedge clk);
+	secondary_write(DDR_WORD, 64'h000000000000c33c);
+	barrier();
+	cpu_read(CPU_WORD, got);
+	if (got != 16'hc33c)
+		$fatal(1, "stale CPU cache with CACR clear bit held high: got %04x", got);
+
+	secondary_write(DDR_WORD, 64'h0000000000005678);
+	@(negedge clk);
+	cpu_cache_ctrl = 4'b0001;
+	repeat (5) @(negedge clk);
+	cpu_cache_ctrl = 4'b1001;
+	while (dut.cache_init_done) @(negedge clk);
+	barrier();
+	if (!dut.cache_init_done || dut.cache_clear_pending)
+		$fatal(1, "barrier acknowledged before overlapping cache clears completed");
+	cpu_read(CPU_WORD, got);
+	if (got != 16'h5678)
+		$fatal(1, "stale CPU cache after overlapping clears: got %04x", got);
+
+	@(negedge clk);
+	barrier_req = 1'b1;
+	ack_count = 0;
+	repeat (1200) begin
+		@(negedge clk);
+		if (barrier_ack) ack_count = ack_count + 1;
+	end
+	barrier_req = 1'b0;
+	if (ack_count != 1)
+		$fatal(1, "held barrier request acknowledged %0d times", ack_count);
 
 	$display("RTG DDR coherence/barrier test passed");
 	$finish;

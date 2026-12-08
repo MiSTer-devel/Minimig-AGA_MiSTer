@@ -120,6 +120,7 @@ cpu_cache_new cpu_cache
 	.clk              (sysclk),                // clock
 	.rst              (!reset || !cache_rst),  // cache reset
 	.cpu_cache_ctrl   (cpu_cache_ctrl),        // CPU cache control
+	.ext_clear        (1'b0),
 	.dcache_sw_en     (dcache_sw_en),
 	.cache_inhibit    (cache_inhibit),         // cache inhibit
 	.cpu_cs           (ramsel),                // cpu activity

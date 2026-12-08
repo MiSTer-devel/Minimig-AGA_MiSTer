@@ -37,8 +37,30 @@ module tb_top
 	output        dbg_reset_d,
 	output        dbg_cpuhlt,
 	output  [1:0] dbg_turbo,
-	output  [2:0] dbg_cachecfg
+	output  [2:0] dbg_cachecfg,
+	output  [2:0] dbg_ide_req,
+	output        dbg_fb_en,
+	output [11:0] dbg_fb_width,
+	output [11:0] dbg_fb_height,
+	output        dbg_blt_start,
+	output        dbg_blt_busy,
+	output  [3:0] dbg_blt_error,
+	output        video_clk,
+	output        video_ce,
+	output        video_de,
+	output        video_hs,
+	output        video_vs,
+	output  [7:0] video_r,
+	output  [7:0] video_g,
+	output  [7:0] video_b
 );
+assign dbg_ide_req   = emu.ide_fast ? emu.ide_f_req[2:0] : emu.ide_c_req[2:0];
+assign dbg_fb_en     = emu.FB_EN;
+assign dbg_fb_width  = emu.FB_WIDTH;
+assign dbg_fb_height = emu.FB_HEIGHT;
+assign dbg_blt_start = emu.rtg_blt_start;
+assign dbg_blt_busy  = emu.rtg_blt_busy;
+assign dbg_blt_error = emu.rtg_blt_error;
 assign dbg_turbo     = {emu.cpu_wrapper.turbokick_d, emu.cpu_wrapper.turbochip_d};
 assign dbg_cachecfg  = emu.cachecfg;
 assign dbg_cpu_rst   = emu.cpu_rst;
@@ -72,16 +94,16 @@ emu emu
 	.RESET            (reset),
 	.HPS_BUS          (HPS_BUS),
 
-	.CLK_VIDEO        (),
-	.CE_PIXEL         (),
+	.CLK_VIDEO        (video_clk),
+	.CE_PIXEL         (video_ce),
 	.VIDEO_ARX        (),
 	.VIDEO_ARY        (),
-	.VGA_R            (),
-	.VGA_G            (),
-	.VGA_B            (),
-	.VGA_HS           (),
-	.VGA_VS           (),
-	.VGA_DE           (),
+	.VGA_R            (video_r),
+	.VGA_G            (video_g),
+	.VGA_B            (video_b),
+	.VGA_HS           (video_hs),
+	.VGA_VS           (video_vs),
+	.VGA_DE           (video_de),
 	.VGA_F1           (),
 	.VGA_SL           (),
 	.VGA_SCALER       (),

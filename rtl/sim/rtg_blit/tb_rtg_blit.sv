@@ -438,6 +438,25 @@ initial begin
 	run_planar(32'd70000, 32'd180000, 32'd210000, 16'd1024, 16'd32768,
 	           3'd4, 16'd8192, 16'd1, 4'd8);
 
+	start_job(4'd1, 16'd0, 32'd0, 32'h007fffff, 16'd0, 16'd2,
+	          16'd2, 16'd1, 32'd0);
+	if (error != 4'd1)
+		$fatal(1, "fill crossing VRAM boundary accepted");
+	start_job(4'd2, 16'd0, 32'h007fffff, 32'd0, 16'd2, 16'd2,
+	          16'd2, 16'd1, 32'd0);
+	if (error != 4'd1)
+		$fatal(1, "copy crossing source VRAM boundary accepted");
+	start_job(4'd2, 16'd4, 32'd1, 32'd100, 16'd2, 16'd2,
+	          16'd1, 16'd2, 32'd0);
+	if (error != 4'd1)
+		$fatal(1, "reverse copy with source underflow accepted");
+	aux0 = 0;
+	aux1 = 32'h101;
+	start_job(4'd5, 16'd0, 32'h007fffff, 32'd100, 16'd2, 16'd16,
+	          16'd16, 16'd1, 32'd0);
+	if (error != 4'd1)
+		$fatal(1, "planar source crossing VRAM boundary accepted");
+
 	for (k = 0; k < 40; k = k + 1) begin
 		w = 1 + (($urandom % 180) & 16'hffff);
 		h = 1 + (($urandom % 10) & 16'hffff);

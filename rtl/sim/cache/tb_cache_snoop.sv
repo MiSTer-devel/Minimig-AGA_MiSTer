@@ -43,6 +43,7 @@ module tb_cache_snoop;
     .clk            (clk),
     .rst            (rst),
     .cpu_cache_ctrl (cpu_cache_ctrl),
+    .ext_clear      (1'b0),
     .dcache_sw_en   (dcache_sw_en),
     .cache_inhibit  (cache_inhibit),
     .cpu_cs         (cpu_cs),

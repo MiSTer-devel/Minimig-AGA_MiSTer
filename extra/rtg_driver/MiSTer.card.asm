@@ -25,6 +25,10 @@
         include exec/exec.i
         include lvo/exec_lib.i
 
+        xdef FillRect
+        xdef BlitRect
+        xdef BlitRectNoMaskComplete
+
 ; If you define the Debug Symbol make sure the monitor file is in
 ; sys:storage/monitors - debug output seems to crash the system if
 ; it happens during startup.
@@ -900,7 +904,7 @@ FillRect:
 ; The hardware fill pattern repeats every four bytes.  Therefore 24-bit
 ; pixels and masked chunky pixels remain with Picasso96's software fallback.
 
-        movem.l d1-d7/a2-a5,-(sp)
+        movem.l d0-d7/a2-a5,-(sp)
 
         bsr     GetBlitBytesPerPixel
         tst.b   d6
@@ -994,12 +998,12 @@ FillRect:
         move.w  #1,REG_BLT_COMMAND(a3)
         bsr     WaitBlitter
 
-        moveq   #1,d0
-        bra.b   .fill_exit
+        movem.l (sp)+,d0-d7/a2-a5
+        rts
 .fill_fallback:
-        moveq   #0,d0
-.fill_exit:
-        movem.l (sp)+,d1-d7/a2-a5
+        movem.l (sp)+,d0-d7/a2-a5
+        ; Tail-call P96's software callback with the original argument registers.
+        move.l  PSSO_BoardInfo_FillRectDefault(a0),-(sp)
         rts
 
 ;------------------------------------------------------------------------------
@@ -1016,15 +1020,21 @@ BlitRect:
 ;  d6.b: Mask
 ;  d7.l: RGBFTYPE
 
+        movem.l d0-d7/a0-a5,-(sp)
         cmpi.l  #1,d7
         bne.b   .copy_mask_ok
         cmpi.b  #$ff,d6
         bne.b   .copy_fallback
 .copy_mask_ok:
         move.l  a1,a2
-        bra.b   BlitRectCommon
+        bsr     BlitRectCommon
+        tst.l   d0
+        beq.b   .copy_fallback
+        movem.l (sp)+,d0-d7/a0-a5
+        rts
 .copy_fallback:
-        moveq   #0,d0
+        movem.l (sp)+,d0-d7/a0-a5
+        move.l  PSSO_BoardInfo_BlitRectDefault(a0),-(sp)
         rts
 
 ;------------------------------------------------------------------------------
@@ -1042,11 +1052,17 @@ BlitRectNoMaskComplete:
 ;  d6.b: Minterm
 ;  d7.l: RGBFTYPE
 
+        movem.l d0-d7/a0-a5,-(sp)
         cmpi.b  #12,d6                 ; SRC
         bne.b   .complete_fallback
-        bra.b   BlitRectCommon
+        bsr     BlitRectCommon
+        tst.l   d0
+        beq.b   .complete_fallback
+        movem.l (sp)+,d0-d7/a0-a5
+        rts
 .complete_fallback:
-        moveq   #0,d0
+        movem.l (sp)+,d0-d7/a0-a5
+        move.l  PSSO_BoardInfo_BlitRectNoMaskCompleteDefault(a0),-(sp)
         rts
 
 ;------------------------------------------------------------------------------
