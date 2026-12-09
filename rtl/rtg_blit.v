@@ -204,6 +204,8 @@ reg  [2:0] planar_plane_low [0:7];
 reg        command_valid;
 reg [31:0] dst_span_acc, dst_span_step;
 reg [31:0] src_span_acc, src_span_step;
+reg [31:0] dst_remaining, src_remaining;
+reg [31:0] dst_reverse_start, src_reverse_start;
 reg [31:0] plane_span_step;
 reg [15:0] dst_span_count, src_span_count, plane_span_count;
 
@@ -439,19 +441,18 @@ function range_ok_span;
 	input [31:0] row_span;
 	input [31:0] byte_width;
 	input         reverse;
-	reg [31:0] row_end;
+	input [31:0] remaining;
+	input [31:0] reverse_start;
 	begin
 		range_ok_span = 1'b0;
-		row_end = 32'd0;
 		if (start_address < RTG_DDR_BYTE_SIZE) begin
 			if (reverse) begin
 				if (row_span <= start_address &&
-				    byte_width <= RTG_DDR_BYTE_SIZE -
-				                   (start_address - row_span))
+				    byte_width <= RTG_DDR_BYTE_SIZE - reverse_start)
 					range_ok_span = 1'b1;
 			end else begin
-				if (row_span < RTG_DDR_BYTE_SIZE - start_address &&
-				    byte_width <= RTG_DDR_BYTE_SIZE - start_address - row_span)
+				if (row_span < remaining &&
+				    byte_width <= remaining - row_span)
 					range_ok_span = 1'b1;
 			end
 		end
@@ -562,6 +563,10 @@ always @(posedge clk) begin
 
 			ST_VALIDATE: begin
 				command_valid <= !invalid_latched_command;
+				dst_remaining <= RTG_DDR_BYTE_SIZE - dst_r;
+				src_remaining <= RTG_DDR_BYTE_SIZE - src_r;
+				dst_reverse_start <= dst_r - dst_span_acc;
+				src_reverse_start <= src_r - src_span_acc;
 				state <= ST_VALIDATE_RANGE;
 			end
 
@@ -569,23 +574,29 @@ always @(posedge clk) begin
 				case(op_r)
 					OP_FILL:
 						command_valid <= command_valid &&
-						    range_ok_span(dst_r, dst_span_acc, width_r, reverse_rows);
+						    range_ok_span(dst_r, dst_span_acc, width_r, reverse_rows,
+						                  dst_remaining, dst_reverse_start);
 					OP_COPY:
 						command_valid <= command_valid &&
-						    range_ok_span(dst_r, dst_span_acc, width_r, reverse_rows) &&
-						    range_ok_span(src_r, src_span_acc, width_r, reverse_rows);
+						    range_ok_span(dst_r, dst_span_acc, width_r, reverse_rows,
+						                  dst_remaining, dst_reverse_start) &&
+						    range_ok_span(src_r, src_span_acc, width_r, reverse_rows,
+						                  src_remaining, src_reverse_start);
 					OP_TEMPLATE:
 						command_valid <= command_valid &&
 						    range_ok_span(dst_r, dst_span_acc,
-						                  template_destination_width, 1'b0) &&
+						                  template_destination_width, 1'b0,
+						                  dst_remaining, dst_reverse_start) &&
 						    range_ok_span(src_r, src_span_acc,
-						                  template_source_width, 1'b0);
+						                  template_source_width, 1'b0,
+						                  src_remaining, src_reverse_start);
 					OP_PLANAR:
 						command_valid <= command_valid &&
 						    range_ok_span(dst_r, dst_span_acc,
-						                  planar_destination_width, 1'b0) &&
+						                  planar_destination_width, 1'b0,
+						                  dst_remaining, dst_reverse_start) &&
 						    src_r < RTG_DDR_BYTE_SIZE &&
-						    planar_source_bytes <= RTG_DDR_BYTE_SIZE - src_r &&
+						    planar_source_bytes <= src_remaining &&
 						    (descriptor_bpp == 1 ||
 						     aux0_r <= RTG_DDR_BYTE_SIZE - 32'd1024);
 					default:;

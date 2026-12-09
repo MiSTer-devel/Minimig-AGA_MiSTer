@@ -100,6 +100,7 @@ wire        kept_ok;
 wire [63:0] kept_dat;
 wire        kept_take;
 wire        cache_init_done;
+wire        cache_clear_pending;
 reg         blt_cache_clr;
 
 cpu_cache_new
@@ -108,7 +109,8 @@ cpu_cache
 (
 	.clk              (sysclk),                 // clock
 	.rst              (~reset_n | ~cache_rst),  // cache reset
-	.cpu_cache_ctrl   (cpu_cache_ctrl | {blt_cache_clr,3'b0}), // CPU/RTG cache control
+	.cpu_cache_ctrl   (cpu_cache_ctrl),
+	.ext_clear        (blt_cache_clr),
 	.dcache_sw_en     (dcache_sw_en),
 	.cache_inhibit    (cache_inhibit | ramshared), // cache inhibit
 	.cpu_cs           (ramsel),                 // cpu activity
@@ -136,7 +138,8 @@ cpu_cache
 	.cpu_dat_w_lo     (cpuWR_lo),
 	.cpu_dat_hi       (cpuRD_hi),
 	.cpu_ack_l        (cache_hit_l),
-	.cache_init_done  (cache_init_done)
+	.cache_init_done  (cache_init_done),
+	.cache_clear_pending (cache_clear_pending)
 );
 
 // write buffer, enables CPU to continue while a write is in progress
@@ -475,7 +478,7 @@ wire       m2_req  = q2_v;
 reg [1:0] barrier_state;
 reg       barrier_saw_clear;
 localparam BARRIER_IDLE = 2'd0, BARRIER_DRAIN = 2'd1,
-           BARRIER_CLEAR = 2'd2;
+           BARRIER_CLEAR = 2'd2, BARRIER_RELEASE = 2'd3;
 
 always @(posedge sysclk) begin
 	blt_barrier_ack <= 1'b0;
@@ -501,10 +504,14 @@ always @(posedge sysclk) begin
 			BARRIER_CLEAR: begin
 				if (!cache_init_done)
 					barrier_saw_clear <= 1'b1;
-				if (barrier_saw_clear && cache_init_done) begin
+				if (barrier_saw_clear && cache_init_done && !cache_clear_pending) begin
 					blt_barrier_ack <= 1'b1;
-					barrier_state <= BARRIER_IDLE;
+					barrier_state <= BARRIER_RELEASE;
 				end
+			end
+			BARRIER_RELEASE: begin
+				if (!blt_barrier_req)
+					barrier_state <= BARRIER_IDLE;
 			end
 			default: barrier_state <= BARRIER_IDLE;
 		endcase
