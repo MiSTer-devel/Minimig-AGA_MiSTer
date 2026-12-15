@@ -902,7 +902,7 @@ always @(*) begin
 		DISKDMA_ACTIVE://do disk dma operation
 		begin
 			trackrd = ~lenzero & ~dsklen[14]; // track read (disk->ram)
-			trackwr = dsklen[14]; // track write (ram->disk)
+			trackwr = dsklen[14] & dmaen; // track write (ram->disk)
 			dmaon = ~lenzero | ~dsklen[14];
 			blckint=0;
 			if (!dmaen || !enable)
