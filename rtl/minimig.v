@@ -477,7 +477,7 @@ wire  [7:0] memory_config;		//memory configuration
 wire  [4:0] floppy_config;		//floppy drives configuration (external settings, drive number and speed)
 wire  [11:0] floppy_ext_drive; // external floppy drive config
 reg         floppy_disabled = 1'b0;
-wire  [5:0] chipset_config;
+wire  [6:0] chipset_config;
 assign cdtv_mode = chipset_config[5];
 wire  [5:0] ide_config;			//HDD & HDC config: bit #0 enables Gayle, bit #1 enables Master drive, bit #2 enables Slave drive
 
@@ -1003,7 +1003,7 @@ end
 
 //-------------------------------------------------------------------------------------
 
-wire [15:0] rtc_out = (sel_rtc && cpu_rd) ? {12'h000, rtc_reg[{cpu_address_out[5:2], 2'b00} +:4]} : 16'h0000;
+wire [15:0] rtc_out = (sel_rtc && cpu_rd && !chipset_config[6]) ? {12'h000, rtc_reg[{cpu_address_out[5:2], 2'b00} +:4]} : 16'h0000;
 
 reg [63:0] rtc_reg;
 always @(posedge clk) begin
