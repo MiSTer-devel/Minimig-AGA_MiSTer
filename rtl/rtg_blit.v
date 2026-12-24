@@ -132,7 +132,7 @@ wire row_buffer_write =
 	 state == ST_PLANAR_BIT) &&
 	mem_readdatavalid;
 reg [63:0] copy_word0, copy_word1;
-reg copy_last;	// copy_word0 is the last word of the row buffer
+reg copy_last;
 reg [2:0]  copy_buffer_offset;
 wire [127:0] copy_pair = {copy_word1, copy_word0};
 
@@ -158,7 +158,7 @@ reg [15:0] line_steps_left;
 reg [16:0] line_error;
 reg        line_x_negative, line_y_negative, line_x_major;
 reg  [3:0] line_pixel_left, line_pixel_index;
-reg        line_written;    // the write of ST_LINE_WRITE_SEND was taken
+reg        line_written;
 reg  [2:0] line_pixel_bytes;
 reg [63:0] line_word;
 reg [31:0] next_line_address;
@@ -200,7 +200,7 @@ reg [3:0] planar_depth;
 reg [3:0] planar_plane;
 reg [7:0] planar_pen;
 reg [11:0] planar_slot_words;
-reg [11:0] planar_slot_base;     // planar_plane * planar_slot_words, kept as a running sum
+reg [11:0] planar_slot_base;
 reg [31:0] planar_plane_size;
 reg [31:0] planar_source_bytes;
 reg [31:0] planar_plane_address;
@@ -212,11 +212,9 @@ reg [31:0] dst_remaining, src_remaining;
 reg [31:0] dst_reverse_start, src_reverse_start;
 reg [31:0] plane_span_step;
 reg [15:0] dst_span_count, src_span_count, plane_span_count;
-reg        barrier_passed;            // the start barrier was answered: that lasts one clock only
+reg        barrier_passed;
 
 wire reverse_rows = flags_r[2];
-// The operands stand still from the start on, and three states pass before
-// ST_EXECUTE: the magnitudes and the longer axis are registers by then.
 reg [15:0] abs_dx, abs_dy, abs_max, abs_min;
 reg        dx_major;
 always @(posedge clk) begin
@@ -256,15 +254,12 @@ function [31:0] plane_total_bytes;
 		endcase
 	end
 endfunction
-// Registers as well: the first use is in ST_VALIDATE, at least one state after the start.
 reg [31:0] destination_width;
 reg [15:0] source_width;
 always @(posedge clk) begin
 	destination_width <= pixel_row_bytes(width_r, descriptor_bpp);
 	source_width      <= (width_r + 7'd7) >> 3;
 end
-// One range check for each side serves all operations. What it compares is chosen a
-// clock earlier, two states after the start at the latest.
 wire       plain_copy = op_r == OP_FILL || op_r == OP_COPY;
 reg [31:0] range_dst_width;
 reg [15:0] range_src_width;
@@ -586,7 +581,6 @@ always @(posedge clk) begin
 					plane_span_step <= plane_span_step << 1;
 					plane_span_count <= plane_span_count >> 1;
 				end
-				// the answer may come before the sizes are known, or after
 				if (barrier_ack) begin
 					barrier_req <= 1'b0;
 					barrier_passed <= 1'b1;
@@ -788,7 +782,7 @@ always @(posedge clk) begin
 			end
 
 			ST_COPY_LOAD0: begin
-				copy_word1 <= 64'd0;	// ST_COPY_LOAD2 loads it, if there is a second word
+				copy_word1 <= 64'd0;
 				copy_last <= row_read_address == 11'd2047;
 				if (row_read_address != 11'd2047)
 					row_read_address <= row_read_address + 1'b1;
@@ -875,8 +869,6 @@ always @(posedge clk) begin
 			end
 
 			ST_LINE_WRITE_SEND: begin
-				// The counters move a clock after the write is taken: waitrequest comes
-				// through two arbiters and is too late to enable them.
 				mem_write <= !line_written;
 				mem_writedata <= pending_data;
 				mem_byteenable <= pending_be;

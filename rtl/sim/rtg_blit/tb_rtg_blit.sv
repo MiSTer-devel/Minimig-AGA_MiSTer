@@ -73,7 +73,7 @@ integer read_address = 0;
 integer barrier_count = 0;
 reg barrier_answered = 1'b0;
 localparam BARRIER_CLOCKS = 24;
-localparam JOB_CLOCKS = 4000000;      // more than any job of this test takes
+localparam JOB_CLOCKS = 4000000;
 integer busy_clocks = 0;
 integer seed = 32'h19ac35df;
 
@@ -88,8 +88,6 @@ always @(posedge clk) begin
 	busy_clocks <= busy ? busy_clocks + 1 : 0;
 	if (busy_clocks > JOB_CLOCKS) $fatal(1, "the blitter hangs: op=%0d width=%0d height=%0d", op, width, height);
 	barrier_ack <= 1'b0;
-	// as the memory controller does it: one answer of one clock to a request, at any time,
-	// and no other one before the request was taken back
 	if (!barrier_req) begin
 		barrier_count <= $urandom % BARRIER_CLOCKS;
 		barrier_answered <= 1'b0;
@@ -102,7 +100,7 @@ always @(posedge clk) begin
 	end
 
 	mem_readdatavalid <= 1'b0;
-	mem_waitrequest <= $urandom % 3 == 0;      // the memory is not always free
+	mem_waitrequest <= $urandom % 3 == 0;
 	if (read_left) begin
 		if (read_wait) begin
 			read_wait <= read_wait - 1;
@@ -422,7 +420,6 @@ initial begin
 	run_copy(32'd1000, 32'd1004, 16'd73, 16'd73, 16'd61, 16'd5, 1'b0);
 	run_copy(32'd1000, 32'd1010, 16'd73, 16'd73, 16'd43, 16'd5, 1'b1);
 	run_copy(32'd2000, 32'd6000, 16'd97, 16'd111, 16'd71, 16'd8, 1'b0);
-	// The widest rows, from and to every alignment: they reach the last word of the row buffer.
 	for (k = 0; k < 64; k = k + 1)
 		run_copy(32'd1024 + k[2:0], 32'd66048 + k[5:3], 16'd16400, 16'd16400, 16'd16376, 16'd2, 1'b0);
 	run_line(32'd12000, 16'd128, 3'd1, 16'sd17, 16'sd0, 32'h0000005a);
