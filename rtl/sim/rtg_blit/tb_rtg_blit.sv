@@ -64,13 +64,17 @@ rtg_blit dut
 
 reg [7:0] mem [0:MEM_SIZE-1];
 reg [7:0] ref_mem [0:MEM_SIZE-1];
-reg [7:0] copy_tmp [0:16383];
+reg [7:0] copy_tmp [0:65535];
 integer i, y, x, byte_index;
 integer cycle = 0;
 integer read_wait = 0;
 integer read_left = 0;
 integer read_address = 0;
 integer barrier_count = 0;
+reg barrier_answered = 1'b0;
+localparam BARRIER_CLOCKS = 24;
+localparam JOB_CLOCKS = 4000000;      // more than any job of this test takes
+integer busy_clocks = 0;
 integer seed = 32'h19ac35df;
 
 function automatic integer mem_byte_index(input [28:0] word_address);
@@ -81,20 +85,24 @@ endfunction
 
 always @(posedge clk) begin
 	cycle <= cycle + 1;
+	busy_clocks <= busy ? busy_clocks + 1 : 0;
+	if (busy_clocks > JOB_CLOCKS) $fatal(1, "the blitter hangs: op=%0d width=%0d height=%0d", op, width, height);
 	barrier_ack <= 1'b0;
-	if (barrier_req) begin
-		if (barrier_count == 0)
-			barrier_count <= 2;
-		else if (barrier_count == 1) begin
+	// as the memory controller does it: one answer of one clock to a request, at any time,
+	// and no other one before the request was taken back
+	if (!barrier_req) begin
+		barrier_count <= $urandom % BARRIER_CLOCKS;
+		barrier_answered <= 1'b0;
+	end else if (!barrier_answered) begin
+		if (barrier_count == 0) begin
 			barrier_ack <= 1'b1;
-			barrier_count <= 0;
+			barrier_answered <= 1'b1;
 		end else
 			barrier_count <= barrier_count - 1;
-	end else
-		barrier_count <= 0;
+	end
 
 	mem_readdatavalid <= 1'b0;
-	mem_waitrequest <= 1'b0;
+	mem_waitrequest <= $urandom % 3 == 0;      // the memory is not always free
 	if (read_left) begin
 		if (read_wait) begin
 			read_wait <= read_wait - 1;
@@ -414,6 +422,9 @@ initial begin
 	run_copy(32'd1000, 32'd1004, 16'd73, 16'd73, 16'd61, 16'd5, 1'b0);
 	run_copy(32'd1000, 32'd1010, 16'd73, 16'd73, 16'd43, 16'd5, 1'b1);
 	run_copy(32'd2000, 32'd6000, 16'd97, 16'd111, 16'd71, 16'd8, 1'b0);
+	// The widest rows, from and to every alignment: they reach the last word of the row buffer.
+	for (k = 0; k < 64; k = k + 1)
+		run_copy(32'd1024 + k[2:0], 32'd66048 + k[5:3], 16'd16400, 16'd16400, 16'd16376, 16'd2, 1'b0);
 	run_line(32'd12000, 16'd128, 3'd1, 16'sd17, 16'sd0, 32'h0000005a);
 	run_line(32'd12008, 16'd128, 3'd2, -16'sd9, 16'sd13, 32'h0000a1b2);
 	run_line(32'd18000, 16'd128, 3'd3, 16'sd11, -16'sd7, 32'h00c1d2e3);
@@ -506,7 +517,7 @@ initial begin
 end
 
 initial begin
-	#20000000;
+	#100000000;
 	$fatal(1, "timeout");
 end
 
