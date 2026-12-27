@@ -55,6 +55,7 @@ reg[7:0] ticksUntilNextFlux;    // Ticks until next flux
 reg[7:0] nextFluxByte;
 reg usingNextByte;
 reg triggerFlux;
+reg delayOnly;
 
 reg _o_nReady;
 assign o_nReady = _o_nReady;
@@ -111,7 +112,6 @@ always@(posedge clk) begin
 		end else begin
 			// Pure flux mode
 			if (ticksUntilNextFlux == 0) begin
-				triggerFlux <= 1;									// Future transitions should trigger flux events unless overridden	
 				if (usingNextByte) begin
 					if (staged_valid) begin
 						ticksUntilNextFlux  <= staged_density;
@@ -122,16 +122,17 @@ always@(posedge clk) begin
 							8'd0: indexCounter <= 0;  			// trigger index marker
 							8'd1: ticksUntilNextFlux <= 0; 	// Delay by 1 clock
 							8'd2: begin
+										if (triggerFlux) floppyDriveBitCounter <= 2'h0;
 										triggerFlux <= 0;   			// Next timing, DON'T trigger a flux transition, its just a delay
+										delayOnly <= 1;
 										ticksUntilNextFlux <= 0;
 								end
 							default: begin
 											if (triggerFlux) floppyDriveBitCounter <= 2'h0;
+											triggerFlux <= ~delayOnly;
+											delayOnly <= 0;
 										end
 						endcase
-					end else
-					begin
-						ticksUntilNextFlux <= 8'hFF;  // shouldn't happen
 					end
 				end else
 				begin
@@ -140,11 +141,15 @@ always@(posedge clk) begin
 							8'd0: indexCounter <= 0;  			// trigger index marker
 							8'd1: ticksUntilNextFlux <= 0; 	// Delay by 1 clock
 							8'd2: begin
+										if (triggerFlux) floppyDriveBitCounter <= 2'h0;
 										triggerFlux <= 0;   			// Next timing, DON'T trigger a flux transition, its just a delay
+										delayOnly <= 1;
 										ticksUntilNextFlux <= 0;
 								end
 							default: begin
-											if (triggerFlux) floppyDriveBitCounter <= 2'h0;													
+											if (triggerFlux) floppyDriveBitCounter <= 2'h0;
+											triggerFlux <= ~delayOnly;
+											delayOnly <= 0;
 										end
 					endcase
 					usingNextByte <= 1;				
@@ -174,6 +179,7 @@ always@(posedge clk) begin
 			floppyDriveBitCounter <= 2'h3;
 			usingNextByte <= 1;
 			triggerFlux <= 1;	
+			delayOnly <= 0;
 			staged_valid <= 0;
 			bit_pos <= 3'd7;
 			staged_valid <= 1'b0;
