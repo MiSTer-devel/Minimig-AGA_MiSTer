@@ -790,7 +790,7 @@ assign sync_match = dsksync[15:0]==rx_data[15:0] && stbdat && trackrd;
 
 wire syncint_adf;
 assign syncint_adf = sync_match | ~dmaen & |(~_sel & motor_on & disk_present) & sof;
-assign syncint = flux_inuse ? (~dmaen & ext_floppy_sync) : syncint_adf;
+assign syncint = flux_inuse ? ext_floppy_sync : syncint_adf;
 
 //track read enable / wait for syncword logic
 always @(posedge clk) begin
