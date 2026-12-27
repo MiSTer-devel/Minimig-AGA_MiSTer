@@ -214,12 +214,18 @@ always@(posedge clk) begin
 			
 			fluxDataReadLast <= fluxDataReadOut;
 			if (!staged_valid && !fluxDataReadOut && !fluxDataReadLast) begin
-				// fetch from FIFO
-				staged_mfm <= fluxDataIn[15:8];
-				staged_density <= fluxDataIn[7:0];
-				fluxDataReadOut <= 1'b1;
-				if (densityMode[driveSelected] && fluxDataIn[7:0] == 0) indexCounter <= 0;
-				else staged_valid <= 1;
+				if (fifo_empty) begin
+					staged_mfm <= densityMode[driveSelected] ? 8'd0 : 8'd57;
+					staged_density <= densityMode[driveSelected] ? 8'd57 : 8'd2;
+					staged_valid <= 1;
+				end else begin
+					// fetch from FIFO
+					staged_mfm <= fluxDataIn[15:8];
+					staged_density <= fluxDataIn[7:0];
+					fluxDataReadOut <= 1'b1;
+					if (densityMode[driveSelected] && fluxDataIn[7:0] == 0) indexCounter <= 0;
+					else staged_valid <= 1;
+				end
 			end
 									
 			// which drive is selected?
