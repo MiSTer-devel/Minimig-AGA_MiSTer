@@ -66,6 +66,7 @@ reg[1:0] floppyDriveBitCounter;
 assign floppyBit = floppyDriveBitCounter == 2'h3;
 
 reg fluxDataReadOut = 0;
+reg fluxDataReadLast = 0;
 assign fluxDataRead = fluxDataReadOut;
 
 // the index pulse can last around 1-8ms! Theres 7 clock ticks below in 1us, so, 1000us is 7000 clock ticks
@@ -101,15 +102,8 @@ always@(posedge clk) begin
 						// swap in staged
 						staged_valid <= 0;  // signal 7MHz to fetch next
 						
-						if (staged_density == 0) begin
-							indexCounter <= 0; 
-							current_mfm <= 0;
-							current_density <= 8'd57;
-							bit_pos <= 1; // re-rigger
-						end else begin
-							 current_density <= staged_density;
-							 current_mfm <= staged_mfm;
-						end
+						current_density <= staged_density;
+						current_mfm <= staged_mfm;
 				  end
 			 end else begin
 				  bit_counter <= bit_counter - 8'h1;
@@ -218,12 +212,14 @@ always@(posedge clk) begin
 				usingNextByte <= 1;
 			end
 			
-			if (!staged_valid) begin
+			fluxDataReadLast <= fluxDataReadOut;
+			if (!staged_valid && !fluxDataReadOut && !fluxDataReadLast) begin
 				// fetch from FIFO
 				staged_mfm <= fluxDataIn[15:8];
 				staged_density <= fluxDataIn[7:0];
-				staged_valid <= 1;
 				fluxDataReadOut <= 1'b1;
+				if (densityMode[driveSelected] && fluxDataIn[7:0] == 0) indexCounter <= 0;
+				else staged_valid <= 1;
 			end
 									
 			// which drive is selected?
