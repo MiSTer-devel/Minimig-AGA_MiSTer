@@ -69,7 +69,7 @@ assign equal = (in_ptr[10:0]==out_ptr[10:0]) ? 1'b1 : 1'b0;
 // assign output flags, empty is delayed by one clock to handle ram delay
 always @(posedge clk) begin
   if (clk7_en) begin
-  	if (equal && (in_ptr[11]==out_ptr[11]))
+  	if (reset || (equal && (in_ptr[11]==out_ptr[11])))
   		empty <= 1'b1;
   	else
   		empty <= 1'b0;
