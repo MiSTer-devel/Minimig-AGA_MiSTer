@@ -118,6 +118,8 @@ reg _diskByteReady;
 assign diskByteReady = _diskByteReady; 
 
 reg word_ready = 0;
+reg sync_match = 0;
+reg sync_start = 0;
 reg [15:0] word_read;
 
 assign bitdetected = dsk_bit;
@@ -132,6 +134,7 @@ begin
 	 
 	 if (clk7_en) begin
 		word_ready <= 0;
+		sync_start <= 0;
 
 		if (reset) begin
 			up_down_ctr <= 8'd146;
@@ -160,9 +163,10 @@ begin
 					dsk_data[0] <= dsk_bit;
 					bit_ctr <= bit_ctr + 4'h1;
 					bit_ctr8 <= bit_ctr8 + 3'h1;
+					sync_match <= dsk_data == ext_floppy_syncword;
+					sync_start <= (dsk_data == ext_floppy_syncword) && ~sync_match;
 									
-					// Output disk word if sync matches and its enabled, or our 16-bit counter overflows
-					if ((((dsk_data == ext_floppy_syncword) && (wordsyncEnabled)) || (bit_ptr == bit_ctr)) && (trackrd))
+					if ((bit_ptr == bit_ctr) && (trackrd))
 					begin
 						word_read <= dsk_data;						
 						word_ready <= 1;
@@ -371,9 +375,9 @@ end
 
 assign ext_floppy_rx = word_read;		 
 assign ext_floppy_wr = word_ready;
-assign ext_floppy_sync = word_read == ext_floppy_syncword;
+assign ext_floppy_sync = sync_start;
 
-assign syncWordNOW = dsk_data == ext_floppy_syncword;
+assign syncWordNOW = sync_match;
 
 
 assign ext_floppy_rd = dma_rd;

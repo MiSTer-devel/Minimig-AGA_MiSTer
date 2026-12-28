@@ -725,8 +725,11 @@ wire stbdat = cmd_fdd && stb7 && &cmd_cnt;
 assign fifo_in[15:0] = _selx ? 16'h0000 : ((trackrd|virtualFloppyMode) ? rx_data[15:0] : data_in[15:0]);
 assign flux_fifo_in[15:0] = trackrd ? ext_floppy_rx[15:0] : data_in[15:0];
 
+reg [9:0] hostTrack;
+always @(posedge clk) if (clk7_en & stb7 & ~|cmd_cnt) hostTrack <= {sel, track};
+
 wire paula_fifo_wr;
-assign paula_fifo_wr = virtualFloppyMode ? stbdat : 
+assign paula_fifo_wr = virtualFloppyMode ? (stbdat & (hostTrack == {sel, track})) : 
                        (flux_inuse ? 1'b0 :
                        (_selx & trackrdok & no_sel_word_clk & ~lenzero) |   // this makes DMA complete properly if it was triggered and nothing is selected
                        (trackrdok & stbdat & ~lenzero) | 
@@ -754,14 +757,14 @@ assign output_fifo_write = flux_inuse ? flux_fifo_wr : paula_fifo_wr;
 assign dskdatr[15:0] = busrd ? (flux_inuse ? flux_fifo_out[15:0] : fifo_out[15:0]) : 16'h00_00;		
 		
 reg virtualFloppyFifoReset;
-reg [3:0] _virtualFloppyFifoResetLastSel;
+reg [4:0] _virtualFloppyFifoResetLastSel;
 reg lastVirtualFloppyMode;
 		
 always @(posedge clk) begin
 	if (clk7_en) begin
-		_virtualFloppyFifoResetLastSel <= _sel;
+		_virtualFloppyFifoResetLastSel <= {side, _sel};
 		lastVirtualFloppyMode <= virtualFloppyMode;		
-		virtualFloppyFifoReset = (((_virtualFloppyFifoResetLastSel != _sel) && (virtualFloppyMode | lastVirtualFloppyMode))) | (_step && !_step_del);
+		virtualFloppyFifoReset = (((_virtualFloppyFifoResetLastSel != {side, _sel}) && (virtualFloppyMode | lastVirtualFloppyMode))) | (_step && !_step_del);
 	end
 end
 		
@@ -787,7 +790,7 @@ assign sync_match = dsksync[15:0]==rx_data[15:0] && stbdat && trackrd;
 
 wire syncint_adf;
 assign syncint_adf = sync_match | ~dmaen & |(~_sel & motor_on & disk_present) & sof;
-assign syncint = flux_inuse ? (~dmaen & ext_floppy_sync) : syncint_adf;
+assign syncint = flux_inuse ? ext_floppy_sync : syncint_adf;
 
 //track read enable / wait for syncword logic
 always @(posedge clk) begin
