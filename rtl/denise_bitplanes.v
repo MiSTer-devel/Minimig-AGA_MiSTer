@@ -83,6 +83,8 @@ reg    [7:0] pf2h;      // playfield 2 horizontal scroll
 reg    [7:0] pf1h_del;    // delayed playfield 1 horizontal scroll
 reg    [7:0] pf2h_del;    // delayed playfield 2 horizontal scroll
 
+wire lores_fmode0 = !hires && !shres && (fmode[1:0] == 2'b00);
+
 //--------------------------------------------------------------------------------------
 
 // horizontal scroll depends on horizontal position when BPL0DAT in written
@@ -112,6 +114,8 @@ always @(posedge clk)
   if (clk7_en) begin
     if (!aga && (reg_address_in[8:1] == BPLCON1[8:1]))
       pf1h <= {2'b11,data_in[3:0],2'b11};
+    else if (aga && lores_fmode0 && (reg_address_in[8:1] == BPLCON1[8:1]))
+      pf1h <= {data_in[11:10],data_in[3:0],data_in[9:8]};
     else if (load)
       pf1h <= {bplcon1[11:10],bplcon1[3:0],bplcon1[9:8]};
   end
@@ -126,6 +130,8 @@ always @(posedge clk)
   if (clk7_en) begin
     if (!aga && (reg_address_in[8:1] == BPLCON1[8:1]))
       pf2h <= {2'b11,data_in[7:4],2'b11};
+    else if (aga && lores_fmode0 && (reg_address_in[8:1] == BPLCON1[8:1]))
+      pf2h <= {data_in[15:14],data_in[7:4],data_in[13:12]};
     else if (load)
       pf2h <= {bplcon1[15:14],bplcon1[7:4],bplcon1[13:12]};
   end
@@ -255,28 +261,38 @@ end
 //generate load signal when plane 1 is written
 always @(posedge clk) if (clk7_en) load <= reg_address_in[8:1] == BPL1DAT[8:1];
 
-wire ocs_lores_fmode0 = !aga && !hires && !shres && (fmode[1:0] == 2'b00);
 wire ocs_bplcon1_write = clk7_en && (reg_address_in[8:1] == BPLCON1[8:1]);
-wire [7:0] ocs_bplcon1_effective = ocs_bplcon1_write ? data_in[7:0] : bplcon1[7:0];
+wire [15:0] bplcon1_effective = ocs_bplcon1_write ? data_in : bplcon1;
+wire [7:0] ocs_bplcon1_effective = bplcon1_effective[7:0];
 wire [3:0] ocs_phase_pf1 = ocs_bplcon1_effective[3:0];
 wire [3:0] ocs_phase_pf2 = ocs_bplcon1_effective[7:4];
 
 
 reg [8:0] ocs_hcmp;
 wire [3:0] ocs_hphase = (strhor && clk7_en) ? 4'd2 : ocs_hcmp[3:0];
-wire bpl1dat_now = ocs_lores_fmode0 && clk7_en &&
-                   (reg_address_in[8:1] == BPL1DAT[8:1]);
-wire bpl4dat_now = ocs_lores_fmode0 && clk7_en && bitplane_dma &&
-                   (reg_address_in[8:1] == BPL4DAT[8:1]);
-wire bpl5dat_now = ocs_lores_fmode0 && clk7_en && bitplane_dma &&
-                   (reg_address_in[8:1] == BPL5DAT[8:1]);
-wire bpl6dat_now = ocs_lores_fmode0 && clk7_en && bitplane_dma &&
-                   (reg_address_in[8:1] == BPL6DAT[8:1]);
-wire ocs_snapshot_event = ocs_lores_fmode0 && clk7_en && load;
 
-reg [15:0] ocs_pending [1:6];
-reg [15:0] ocs_active [1:6];
-reg [3:0]  ocs_pipe [1:6];
+wire [1:0] aga_subphase = {c3, c1 ^ c3};
+reg [3:0] aga_hphase_latched;
+wire [3:0] aga_hphase = clk7_en ? ocs_hphase : aga_hphase_latched;
+wire [1:0] aga_phase_pf1 = bplcon1_effective[9:8];
+wire [1:0] aga_phase_pf2 = bplcon1_effective[13:12];
+reg [1:0] aga_shift_phase_pf1, aga_shift_phase_pf2;
+wire bpl1dat_now = lores_fmode0 && clk7_en &&
+                   (reg_address_in[8:1] == BPL1DAT[8:1]);
+wire bpl4dat_now = lores_fmode0 && clk7_en && bitplane_dma &&
+                   (reg_address_in[8:1] == BPL4DAT[8:1]);
+wire bpl5dat_now = lores_fmode0 && clk7_en && bitplane_dma &&
+                   (reg_address_in[8:1] == BPL5DAT[8:1]);
+wire bpl6dat_now = lores_fmode0 && clk7_en && bitplane_dma &&
+                   (reg_address_in[8:1] == BPL6DAT[8:1]);
+wire bpl78dat_now = aga && lores_fmode0 && clk7_en && bitplane_dma &&
+                    ((reg_address_in[8:1] == BPL7DAT[8:1]) ||
+                     (reg_address_in[8:1] == BPL8DAT[8:1]));
+wire ocs_snapshot_event = lores_fmode0 && clk7_en && load;
+
+reg [15:0] ocs_pending [1:8];
+reg [15:0] ocs_active [1:8];
+reg [4:0]  ocs_pipe [1:8];
 reg ocs_pending_pf1, ocs_pending_pf2;
 reg ocs_trigger;
 reg ocs_trigger_delay;
@@ -293,32 +309,44 @@ reg [1:0] ocs_third_done;
 reg ocs_first_saw_bpl4;
 reg ocs_first_saw_bpl5;
 reg ocs_first_saw_bpl6;
+reg aga_first_saw_bpl78;
+reg aga_third_snapshot_seen;
 integer ocs_i;
 
 function [15:0] ocs_holding_word;
-  input [2:0] idx;
+  input [3:0] idx;
   begin
     case (idx)
-      3'd1: ocs_holding_word = bpl1dat[63:48];
-      3'd2: ocs_holding_word = bpl2dat[63:48];
-      3'd3: ocs_holding_word = bpl3dat[63:48];
-      3'd4: ocs_holding_word = bpl4dat[63:48];
-      3'd5: ocs_holding_word = bpl5dat[63:48];
-      default: ocs_holding_word = bpl6dat[63:48];
+      4'd1: ocs_holding_word = bpl1dat[63:48];
+      4'd2: ocs_holding_word = bpl2dat[63:48];
+      4'd3: ocs_holding_word = bpl3dat[63:48];
+      4'd4: ocs_holding_word = bpl4dat[63:48];
+      4'd5: ocs_holding_word = bpl5dat[63:48];
+      4'd6: ocs_holding_word = bpl6dat[63:48];
+      4'd7: ocs_holding_word = bpl7dat[63:48];
+      4'd8: ocs_holding_word = bpl8dat[63:48];
+      default: ocs_holding_word = 16'b0;
     endcase
   end
 endfunction
 
-wire ocs_same_phase = (ocs_phase_pf1 == ocs_phase_pf2);
+wire ocs_same_phase = (ocs_phase_pf1 == ocs_phase_pf2) &&
+                      (!aga || (aga_phase_pf1 == aga_phase_pf2));
 
-wire ocs_match_pf1  = (ocs_hphase == ocs_phase_pf1);
-wire ocs_match_pf2  = (ocs_hphase == ocs_phase_pf2);
+wire ocs_match_pf1 = aga ? ({aga_hphase,aga_subphase} == {ocs_phase_pf1,aga_phase_pf1})
+                         : (ocs_hphase == ocs_phase_pf1);
+wire ocs_match_pf2 = aga ? ({aga_hphase,aga_subphase} == {ocs_phase_pf2,aga_phase_pf2})
+                         : (ocs_hphase == ocs_phase_pf2);
+wire pending_copy_clk = aga || clk7_en;
 wire first_bpl1dat_of_line = bpl1dat_now && !seen_bpl1dat_this_line;
 
 always @(posedge clk) begin
   if (reset) begin
     ocs_hcmp <= 9'd2;
-    for (ocs_i=1; ocs_i<=6; ocs_i=ocs_i+1) begin
+    aga_hphase_latched <= 4'd2;
+    aga_shift_phase_pf1 <= 2'b00;
+    aga_shift_phase_pf2 <= 2'b00;
+    for (ocs_i=1; ocs_i<=8; ocs_i=ocs_i+1) begin
       ocs_pending[ocs_i] <= 0;
       ocs_active[ocs_i] <= 0;
       ocs_pipe[ocs_i] <= 0;
@@ -328,9 +356,9 @@ always @(posedge clk) begin
     ocs_trigger <= 0;
     ocs_trigger_delay <= 0;
     seen_bpl1dat_this_line <= 0;
-  end else if (ocs_lores_fmode0) begin
-    for (ocs_i=1; ocs_i<=6; ocs_i=ocs_i+1)
-      ocs_pipe[ocs_i] <= {ocs_pipe[ocs_i][2:0],ocs_active[ocs_i][15]};
+  end else if (lores_fmode0) begin
+    for (ocs_i=1; ocs_i<=8; ocs_i=ocs_i+1)
+      ocs_pipe[ocs_i] <= {ocs_pipe[ocs_i][3:0],ocs_active[ocs_i][15]};
 
     if (blank) begin
       ocs_trigger <= 0;
@@ -339,6 +367,7 @@ always @(posedge clk) begin
 
     if (clk7_en) begin
       ocs_hcmp <= strhor ? 9'd2 : ocs_hcmp + 9'd1;
+      aga_hphase_latched <= ocs_hphase;
 
       if (strhor) begin
         ocs_trigger <= 0;
@@ -362,35 +391,42 @@ always @(posedge clk) begin
       end
 
       if (ocs_snapshot_event) begin
-        for (ocs_i=1; ocs_i<=6; ocs_i=ocs_i+1)
-          ocs_pending[ocs_i] <= ocs_holding_word(ocs_i[2:0]);
+        for (ocs_i=1; ocs_i<=8; ocs_i=ocs_i+1)
+          ocs_pending[ocs_i] <= ocs_holding_word(ocs_i[3:0]);
         ocs_pending_pf1 <= 1;
         ocs_pending_pf2 <= 1;
       end
+    end
 
-      for (ocs_i=1; ocs_i<=6; ocs_i=ocs_i+1)
-        ocs_active[ocs_i] <= {ocs_active[ocs_i][14:0],1'b0};
+    if (pending_copy_clk) begin
+      for (ocs_i=1; ocs_i<=8; ocs_i=ocs_i+1)
+        if (!aga || (aga_subphase == (ocs_i[0] ? aga_shift_phase_pf1 : aga_shift_phase_pf2)))
+          ocs_active[ocs_i] <= {ocs_active[ocs_i][14:0],1'b0};
 
       if (ocs_same_phase) begin
         if (ocs_match_pf1 && (ocs_snapshot_event || ocs_pending_pf1)) begin
-          for (ocs_i=1; ocs_i<=6; ocs_i=ocs_i+1)
+          for (ocs_i=1; ocs_i<=8; ocs_i=ocs_i+1)
             if (planes >= ocs_i[3:0])
-              ocs_active[ocs_i] <= ocs_snapshot_event ? ocs_holding_word(ocs_i[2:0]) : ocs_pending[ocs_i];
+              ocs_active[ocs_i] <= ocs_snapshot_event ? ocs_holding_word(ocs_i[3:0]) : ocs_pending[ocs_i];
           ocs_pending_pf1 <= 0;
           ocs_pending_pf2 <= 0;
+          aga_shift_phase_pf1 <= aga_subphase;
+          aga_shift_phase_pf2 <= aga_subphase;
         end
       end else begin
         if (ocs_match_pf1 && (ocs_snapshot_event || ocs_pending_pf1)) begin
-          for (ocs_i=1; ocs_i<=5; ocs_i=ocs_i+2)
+          for (ocs_i=1; ocs_i<=7; ocs_i=ocs_i+2)
             if (planes >= ocs_i[3:0])
-              ocs_active[ocs_i] <= ocs_snapshot_event ? ocs_holding_word(ocs_i[2:0]) : ocs_pending[ocs_i];
+              ocs_active[ocs_i] <= ocs_snapshot_event ? ocs_holding_word(ocs_i[3:0]) : ocs_pending[ocs_i];
           ocs_pending_pf1 <= 0;
+          aga_shift_phase_pf1 <= aga_subphase;
         end
         if (ocs_match_pf2 && (ocs_snapshot_event || ocs_pending_pf2)) begin
-          for (ocs_i=2; ocs_i<=6; ocs_i=ocs_i+2)
+          for (ocs_i=2; ocs_i<=8; ocs_i=ocs_i+2)
             if (planes >= ocs_i[3:0])
-              ocs_active[ocs_i] <= ocs_snapshot_event ? ocs_holding_word(ocs_i[2:0]) : ocs_pending[ocs_i];
+              ocs_active[ocs_i] <= ocs_snapshot_event ? ocs_holding_word(ocs_i[3:0]) : ocs_pending[ocs_i];
           ocs_pending_pf2 <= 0;
+          aga_shift_phase_pf2 <= aga_subphase;
         end
       end
     end
@@ -399,9 +435,25 @@ always @(posedge clk) begin
     ocs_pending_pf2 <= 0;
     ocs_trigger <= 0;
     ocs_trigger_delay <= 0;
-    seen_bpl1dat_this_line <= 0;
-    for (ocs_i=1; ocs_i<=6; ocs_i=ocs_i+1)
+    if (aga) begin
+      if (clk7_en) begin
+        ocs_hcmp <= strhor ? 9'd2 : ocs_hcmp + 9'd1;
+        aga_hphase_latched <= ocs_hphase;
+        if (strhor)
+          seen_bpl1dat_this_line <= 0;
+        else if (reg_address_in[8:1] == BPL1DAT[8:1])
+          seen_bpl1dat_this_line <= 1;
+      end
+    end else begin
+      seen_bpl1dat_this_line <= 0;
+    end
+    aga_shift_phase_pf1 <= 2'b00;
+    aga_shift_phase_pf2 <= 2'b00;
+    for (ocs_i=1; ocs_i<=8; ocs_i=ocs_i+1) begin
       ocs_pipe[ocs_i] <= 0;
+      if (aga)
+        ocs_active[ocs_i] <= 0;
+    end
   end
 end
 
@@ -409,7 +461,8 @@ end
 
 wire ocs_immediate_ownership_now = first_bpl1dat_of_line && (extra_delay_f0 == 8'h30);
 wire ocs_first_dma_exact4 = ocs_first_saw_bpl4 &&
-                            !ocs_first_saw_bpl5 && !ocs_first_saw_bpl6;
+                            !ocs_first_saw_bpl5 && !ocs_first_saw_bpl6 &&
+                            (!aga || !aga_first_saw_bpl78);
 wire ocs_delayed_ownership_now = (extra_delay_f0 == 8'h10) && hdiw &&
                                  ocs_first_dma_exact4 && bitplane_fetch_phase_valid &&
                                  !bitplane_fetch_phase;
@@ -419,31 +472,37 @@ wire [1:0] ocs_third_done_now = ocs_third_done |
                                 {ocs_third_pf2_event, ocs_third_pf1_event};
 
 always @(posedge clk) begin
-  if (reset || !ocs_lores_fmode0 || blank) begin
+  if (reset || !lores_fmode0 || blank) begin
     ocs_ownership_state <= OCS_OWN_IDLE;
     ocs_delayed_fetch_stage <= 2'd0;
     ocs_third_done <= 2'b00;
     ocs_first_saw_bpl4 <= 1'b0;
     ocs_first_saw_bpl5 <= 1'b0;
     ocs_first_saw_bpl6 <= 1'b0;
-  end else if (clk7_en) begin
-    if (strhor) begin
-      ocs_ownership_state <= OCS_OWN_IDLE;
-      ocs_delayed_fetch_stage <= 2'd0;
-      ocs_third_done <= 2'b00;
-      ocs_first_saw_bpl4 <= 1'b0;
-      ocs_first_saw_bpl5 <= 1'b0;
-      ocs_first_saw_bpl6 <= 1'b0;
-    end else begin
+    aga_first_saw_bpl78 <= 1'b0;
+    aga_third_snapshot_seen <= 1'b0;
+  end else if (clk7_en && strhor) begin
+    ocs_ownership_state <= OCS_OWN_IDLE;
+    ocs_delayed_fetch_stage <= 2'd0;
+    ocs_third_done <= 2'b00;
+    ocs_first_saw_bpl4 <= 1'b0;
+    ocs_first_saw_bpl5 <= 1'b0;
+    ocs_first_saw_bpl6 <= 1'b0;
+    aga_first_saw_bpl78 <= 1'b0;
+    aga_third_snapshot_seen <= 1'b0;
+  end else begin
+    if (clk7_en) begin
       if (!seen_bpl1dat_this_line) begin
         if (bitplane_fetch_unit_start) begin
           ocs_first_saw_bpl4 <= 1'b0;
           ocs_first_saw_bpl5 <= 1'b0;
           ocs_first_saw_bpl6 <= 1'b0;
+          aga_first_saw_bpl78 <= 1'b0;
         end
         if (bpl4dat_now) ocs_first_saw_bpl4 <= 1'b1;
         if (bpl5dat_now) ocs_first_saw_bpl5 <= 1'b1;
         if (bpl6dat_now) ocs_first_saw_bpl6 <= 1'b1;
+        if (bpl78dat_now) aga_first_saw_bpl78 <= 1'b1;
       end
 
       if (ocs_ownership_state == OCS_OWN_DELAY_WAIT)
@@ -468,26 +527,32 @@ always @(posedge clk) begin
           else if (ocs_delayed_fetch_stage == 2'd1) begin
             ocs_delayed_fetch_stage <= 2'd2;
             ocs_third_done <= 2'b00;
+            aga_third_snapshot_seen <= 1'b0;
           end
         end
       end
+    end
 
-      if (((ocs_ownership_state == OCS_OWN_DELAY_WAIT) ||
-           (ocs_ownership_state == OCS_OWN_DELAY_ACTIVE)) &&
-          (ocs_delayed_fetch_stage == 2'd2)) begin
-        if (ocs_same_phase) begin
-          if (ocs_third_pf1_event) begin
-            ocs_ownership_state <= OCS_OWN_IDLE;
-            ocs_delayed_fetch_stage <= 2'd0;
-            ocs_third_done <= 2'b00;
-          end
-        end else begin
-          ocs_third_done <= ocs_third_done_now;
-          if (ocs_third_done_now == 2'b11) begin
-            ocs_ownership_state <= OCS_OWN_IDLE;
-            ocs_delayed_fetch_stage <= 2'd0;
-            ocs_third_done <= 2'b00;
-          end
+    if (aga && (ocs_delayed_fetch_stage == 2'd2) && ocs_snapshot_event)
+      aga_third_snapshot_seen <= 1'b1;
+
+    if (pending_copy_clk &&
+        ((ocs_ownership_state == OCS_OWN_DELAY_WAIT) ||
+         (ocs_ownership_state == OCS_OWN_DELAY_ACTIVE)) &&
+        (ocs_delayed_fetch_stage == 2'd2) &&
+        (!aga || aga_third_snapshot_seen || ocs_snapshot_event)) begin
+      if (ocs_same_phase) begin
+        if (ocs_third_pf1_event) begin
+          ocs_ownership_state <= OCS_OWN_IDLE;
+          ocs_delayed_fetch_stage <= 2'd0;
+          ocs_third_done <= 2'b00;
+        end
+      end else begin
+        ocs_third_done <= ocs_third_done_now;
+        if (ocs_third_done_now == 2'b11) begin
+          ocs_ownership_state <= OCS_OWN_IDLE;
+          ocs_delayed_fetch_stage <= 2'd0;
+          ocs_third_done <= 2'b00;
         end
       end
     end
@@ -500,10 +565,26 @@ wire [8:1] ocs_raw = {2'b00,
                        ocs_pipe[3][3],ocs_pipe[2][3],ocs_pipe[1][3]};
 wire [8:1] ocs_bpldata = ocs_trigger ? ocs_raw : 8'b0;
 
-wire use_ocs_pending_stream = ocs_lores_fmode0 &&
+wire use_ocs_pending_stream = lores_fmode0 &&
                               (ocs_immediate_ownership_now ||
                                (ocs_ownership_state == OCS_OWN_INITIAL) ||
                                (ocs_ownership_state == OCS_OWN_DELAY_ACTIVE));
+
+reg aga_use_pending_d;
+reg [1:0] aga_trigger_d;
+always @(posedge clk) begin
+  if (reset || !aga || !lores_fmode0 || blank) begin
+    aga_use_pending_d <= 0;
+    aga_trigger_d <= 0;
+  end else begin
+    aga_use_pending_d <= use_ocs_pending_stream;
+    aga_trigger_d <= {aga_trigger_d[0],ocs_trigger};
+  end
+end
+wire [8:1] aga_raw = {ocs_pipe[8][4],ocs_pipe[7][4],
+                       ocs_pipe[6][4],ocs_pipe[5][4],ocs_pipe[4][4],
+                       ocs_pipe[3][4],ocs_pipe[2][4],ocs_pipe[1][4]};
+wire [8:1] aga_bpldata = aga_trigger_d[1] ? aga_raw : 8'b0;
 
 //--------------------------------------------------------------------------------------
 
@@ -638,7 +719,8 @@ denise_bitplane_shifter bplshft8
 );
 
 
-assign bpldata = use_ocs_pending_stream ? ocs_bpldata : legacy_bpldata;
+assign bpldata = aga ? ((lores_fmode0 && aga_use_pending_d) ? aga_bpldata : legacy_bpldata)
+                     : (use_ocs_pending_stream ? ocs_bpldata : legacy_bpldata);
 
 endmodule
 
