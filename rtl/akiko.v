@@ -29,6 +29,7 @@ module akiko #(parameter NATIVE_CD32 = 0)
 	input             wr,
 	input             lds,
 	input             uds,
+	input             longword,
 	input       [5:1] addr,
 	input      [15:0] din,
 	output reg [15:0] dout,
@@ -91,21 +92,40 @@ localparam        CDFLAG_PBX_BIT    = 27;
 localparam        CDFLAG_ENABLE_BIT = 26;
 
 wire c2p_sel = (addr[5:2] == 'b1110);
+wire p2c_sel = (addr[5:2] == 'b1111);
 
 reg [7:0] buff[32];
-reg [3:0] rptr = 0, wptr = 0;
+reg [2:0] rptr = 0, wptr = 0;
+reg       c2p_half = 0;
 
-always @(posedge clk) begin
-	if((wr|rd) & cs & c2p_sel) begin
-		if (wr) begin
-			rptr <= 0;
-			wptr <= wptr + 1'd1;
-			{buff[{wptr,1'b0}],buff[{wptr,1'b1}]} <= din;
-		end
-		else begin
-			wptr <= 0;
-			rptr <= rptr + 1'd1;
-		end
+wire      c2p_more = longword & ~addr[1];
+wire      c2p_hi   = ~(c2p_half & addr[1]);
+
+always @(posedge clk) begin : c2p_access
+	reg [5:0] n;
+	reg [3:0] k;
+	if(wr & cs & (c2p_sel | p2c_sel)) begin
+		rptr <= 0;
+		c2p_half <= c2p_more;
+		if (~c2p_more) wptr <= wptr + 1'd1;
+		for (n=0; n<32; n=n+1'd1)
+			for (k=0; k<8; k=k+1'd1)
+				if (p2c_sel) begin
+					if (wptr == ~n[2:0] && (k[2] ? c2p_hi : ~c2p_more)) buff[n[4:0]][k[2:0]] <= din[{k[1:0],n[4:3]}];
+				end
+				else begin
+					if (wptr == n[4:2] && (n[1] ? ~c2p_more : c2p_hi)) buff[n[4:0]][k[2:0]] <= din[{~n[0],k[2:0]}];
+				end
+	end
+	else if(rd & cs & c2p_sel) begin
+		wptr <= 0;
+		c2p_half <= 0;
+		if (~c2p_more) rptr <= rptr + 1'd1;
+	end
+	if(reset) begin
+		rptr <= 0;
+		wptr <= 0;
+		c2p_half <= 0;
 	end
 end
 
@@ -114,7 +134,7 @@ always @(*) begin : c2p_read
 	reg [4:0] i;
 	c2p_dout = 16'h0;
 	for (i=0; i<16; i=i+1'd1)
-		c2p_dout[i] = buff[{rptr[0],~i[3:0]}][rptr[3:1]];
+		c2p_dout[i] = buff[{addr[1],~i[3:0]}][rptr];
 end
 
 wire [15:0] cd_dout;

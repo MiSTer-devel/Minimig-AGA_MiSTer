@@ -383,6 +383,7 @@ cpu_wrapper cpu_wrapper
 	.fastchip_selack (fastchip_selack ),
 	.fastchip_ready  (fastchip_ready  ),
 	.fastchip_lw     (fastchip_lw     ),
+	.fastchip_skip   (fastchip_skip   ),
 
 	.cpucfg       (cpucfg          ),
 	.ntsc         (ntsc            ),
@@ -732,6 +733,7 @@ wire        fastchip_rnw;
 wire        fastchip_selack;
 wire        fastchip_ready;
 wire        fastchip_lw;
+wire        fastchip_skip;
 
 wire        ide_fast;
 wire        ide_f_led;
@@ -778,6 +780,7 @@ fastchip fastchip
 	.uds          (~fastchip_uds     ),
 	.rnw          (fastchip_rnw      ),
 	.longword     (fastchip_lw       ),
+	.skip         (fastchip_skip     ),
 
 	//RTG framebuffer control
 	.rtg_ena      (FB_EN             ),

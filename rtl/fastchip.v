@@ -38,6 +38,7 @@ module fastchip
 	input         uds,
 	input         rnw,
 	input         longword,
+	input         skip,
 
 	//RTG framebuffer control
 	output        rtg_ena,
@@ -149,10 +150,11 @@ akiko #(.NATIVE_CD32(NATIVE_CD32)) akiko
 	.cd_speed(akiko_cd_speed),
 	.ntsc(akiko_ntsc),
 	.cs(sel_akiko && !addr[7:6]),
-	.rd(rnw),
+	.rd(rnw & ~skip),
 	.wr(~rnw & (lds|uds)),
 	.lds(lds),
 	.uds(uds),
+	.longword(longword),
 	.addr(addr[5:1]),
 	.din(din),
 	.dout(akiko_dout),

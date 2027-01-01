@@ -59,6 +59,7 @@ module cpu_wrapper
 	output            fastchip_uds,
 	output            fastchip_rnw,
 	output reg        fastchip_lw,
+	output            fastchip_skip,
 	input             fastchip_selack,
 	input             fastchip_ready,
 
@@ -170,6 +171,7 @@ assign ramdin = sel_rtg ? {cpu_dout[7:0],cpu_dout[15:8]} : cpu_dout;
 assign fastchip_lds = lds_in | req_gate;
 assign fastchip_uds = uds_in | req_gate;
 assign fastchip_rnw = wr;
+assign fastchip_skip = skipfetch & (cpustate_p == 2) & |cpucfg[1:0];
 
 reg  [31:0] cpu_addr;
 reg  [15:0] cpu_dout;
