@@ -29,6 +29,7 @@ This version has been modified to add support for MiSTer Floppy, SCP and IPF sup
 * Peripherals : USB keyboards, USB mice, USB gamepads
 * Serial connection to Linux with ability to connect to Internet.
 * Ethernet A2065.
+* Toccata sound card. System → Toccata: Off removes it from the next reset.
 * Shared folder for rapid file exchange between Linux and Amiga.
 * MIDI: both MiSTer internal emulation and external through USER_IO port (MT32-pi and generic MIDI device)
 * Akiko chunk to planar implementation
@@ -81,7 +82,7 @@ On Linux side the folder is "shared" inside Amiga folder.
 The core emulates a Commodore A2065 Zorro II Ethernet card (AMD Am7990 LANCE). It appears to AmigaOS as a real A2065, so the standard `a2065.device` SANA-II driver is used. No MiSTer-specific Amiga software is needed.
 
 The card is selected in the OSD under System → Ethernet. The setting is saved with the Minimig config. Modes not supported by the current hardware/kernel are skipped:
-* OFF - card idle (it still appears in autoconfig, but no traffic is passed).
+* OFF - no card: it doesn't appear in autoconfig from the next reset.
 * eth0 - MiSTer's onboard NIC, shared with Linux. The Amiga gets its own MAC address on the LAN.
 * eth1 - a dedicated second NIC (e.g. USB Ethernet adapter), used exclusively by the Amiga.
 * macvlan - a virtual interface on top of eth0, so the Amiga has its own MAC/IP on the LAN without a second NIC.

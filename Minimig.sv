@@ -390,6 +390,8 @@ cpu_wrapper cpu_wrapper
 	.fastramcfg   (memcfg[6:4]     ),
 	.bootrom      (bootrom         ),
 
+	.a2065_off    (status[56]      ),
+	.toccata_off  (status[57]      ),
 	.toccata_ena  (toccata_ena     ),
 	.a2065_ena    (a2065_ena       ),
 	.a2065_base   (a2065_base      ),

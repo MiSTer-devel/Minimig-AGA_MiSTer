@@ -72,10 +72,12 @@ module cpu_wrapper
 	output            ramuds,
 	output            ramshared,
 
-	output            toccata_ena,
+	input             toccata_off,
+	output reg        toccata_ena,
 	output reg  [7:0] toccata_base,
 
-	output            a2065_ena,
+	input             a2065_off,
+	output reg        a2065_ena,
 	output reg  [7:0] a2065_base,
 
 	input             cdtv_mode,
@@ -810,10 +812,12 @@ always @(posedge clk) begin
 
 	if (~reset | ~reset_out) begin
 		ac_memcard  <= (cpucfg[1] & ~ec020) ? fastramcfg : fastramcfg[2] ? 3'd3 : {1'b0, fastramcfg[1:0]};
-		ac_toccata  <= cdtv_mode ? 1'b0 : 1'b1;
-		ac_a2065    <= 1;
+		ac_toccata  <= ~cdtv_mode & ~toccata_off;
+		ac_a2065    <= ~a2065_off;
 		ac_cdtv     <= cdtv_mode;
 		ac_rtg      <= z3cpu;
+		toccata_ena <= 0;
+		a2065_ena   <= 0;
 		rtg_ena     <= 0;
 		cdtv_base   <= 8'hE9;
 		z2ram_ena   <= 0;
@@ -841,12 +845,14 @@ always @(posedge clk) begin
 		else if(ac_toccata) begin
 			if (chip_addr[6:1] == 6'b100100) begin // Register 0x48 - config, Toccata card in ZII io space ($E90000)
 				toccata_base <= cpu_dout[7:0];
+				toccata_ena<=1;
 				ac_toccata<=0;
 			end
 		end
 		else if(ac_a2065) begin
 			if (chip_addr[6:1] == 6'b100100) begin // Register 0x48 - config, A2065 Ethernet
 				a2065_base <= cpu_dout[7:0];
+				a2065_ena<=1;
 				ac_a2065<=0;
 			end
 		end
@@ -873,8 +879,5 @@ always @(posedge clk) begin
 		end
 	end
 end
-
-assign toccata_ena = ~ac_toccata & ~cdtv_mode;
-assign a2065_ena   = ~ac_a2065;
 
 endmodule
