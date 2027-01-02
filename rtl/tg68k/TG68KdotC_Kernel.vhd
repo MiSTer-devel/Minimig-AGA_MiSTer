@@ -464,6 +464,7 @@ architecture logic of TG68KdotC_Kernel is
 	signal pf_lazy		: std_logic;
 	signal sk_drop		: std_logic;
 	signal skipFetch_i	: std_logic;
+	signal mmu_walk		: std_logic;
 	signal pf_bad			: std_logic;
 	signal pf_wait		: std_logic;
 	signal mmu_abort	: std_logic;
@@ -576,7 +577,7 @@ ALU: TG68K_ALU
 		l_uds => memmaskmux(5), l_lds => memmaskmux(4), l_wr => data_write_i, l_long => longword_i,
 		e_ra => pmmu_era, e_qa => pmmu_eqa, e_ub => pmmu_eub, e_st => state,
 		p_addr => addr_out, p_state => mmu_pstate, p_uds => nUDS, p_lds => nLDS, p_wr => data_write,
-		p_long => longword, p_ci => open, p_ack => clkena_in, p_rd => data_in, stall => mmu_stall,
+		p_long => longword, p_ci => open, p_ack => clkena_in, p_rd => data_in, stall => mmu_stall, walk => mmu_walk,
 		cmd_go => mmu_cmd_go, cmd_op => mmu_cmd_op, cmd_ea => addr, cmd_fc => mmu_cmd_fc,
 		cmd_mask => pmmu_ext(7 downto 5), cmd_rd => pmmu_ext(9), cmd_level => pmmu_ext(12 downto 10),
 		mmusr => mmu_sr_in, mmusr_we => mmu_sr_we, desc_addr => mmu_desc, fault => mmu_fault, f_ack => mmu_f_ack);
@@ -587,7 +588,7 @@ ALU: TG68K_ALU
 	clk_hold <= (mmu_stall AND NOT pf_defer AND NOT sk_drop) OR (pf_bad AND NOT pf_wait);
 	mmu_busy <= clk_hold;
 	clkena_i <= clkena_in AND NOT clk_hold AND NOT ae_halt;
-	skipFetch <= skipFetch_i;
+	skipFetch <= skipFetch_i AND NOT mmu_walk;
 	sk_drop <= '1' WHEN mmu_fault='1' AND skipFetch_i='1' AND pf_bad='0' AND exc_seq='0' ELSE '0';
 	pf_defer <= '1' WHEN mmu_fault='1' AND state="00" AND pf_bad='0' AND exc_seq='0' AND skipFetch_i='0' ELSE '0';
 	pf_drop <= '1' WHEN decodeOPC='1' AND setopcode='0' AND (opcode=X"4E75" OR opcode=X"4E77" OR opcode=X"4E73" OR
