@@ -187,6 +187,14 @@ always @(posedge clk) begin
   end
 end
 
+reg [6:0] bplcon2_d1, bplcon2_d2;
+always @(posedge clk)
+  if (clk7_en) begin
+    bplcon2_d1 <= bplcon2[6:0];
+    bplcon2_d2 <= bplcon2_d1;
+  end
+wire [6:0] bplcon2_pri = aga ? bplcon2[6:0] : bplcon2_d2;
+
 assign rdram = bplcon2[8] & aga;
 assign rgb_out = (reg_address_in[8:6] == COLORBASE[8:6]) && rdram
                    ? {4'b0000, loct ? {clut_rgb[19:16], clut_rgb[11:8], clut_rgb[3:0]}
@@ -369,7 +377,7 @@ denise_playfields plfm0
   .bpldata(bpldata),
   .dblpf(dpf),
   .pf2of(pf2of),
-  .bplcon2(bplcon2[6:0]),
+  .bplcon2(bplcon2_pri),
   .nplayfield(nplayfield),
   .plfdata(plfdata)
 );
@@ -403,7 +411,7 @@ denise_sprites sprm0
 wire [2:1] nplayfield_masked = nplayfield & {window_ena,window_ena};
 denise_spritepriority spm0
 (
-  .bplcon2(bplcon2[5:0]),
+  .bplcon2(bplcon2_pri[5:0]),
   .nplayfield(nplayfield_masked),
   .nsprite(nsprite),
   .sprsel(sprsel)
