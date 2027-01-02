@@ -62,6 +62,7 @@ set_false_path -from {emu|cpu_wrapper|z3ram_*}
 set_false_path -from {emu|cpu_wrapper|z2ram_*}
 
 set_false_path -from {emu|minimig|USERIO1|cpu_config*}
+set_false_path -from {emu|minimig|USERIO1|chipset_config*}
 set_false_path -from {emu|minimig|USERIO1|ide_config*}
 set_false_path -from {emu|minimig|USERIO1|bootrom}
 set_false_path -from {emu|minimig|CPU1|halt}

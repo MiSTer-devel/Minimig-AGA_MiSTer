@@ -94,29 +94,21 @@ end
 assign audlcout = {audlch[channel],audlcl[channel]};
 
 // dma cycle allocation
-always @ (*) begin
-  case (hpos)
-    9'b0001_0010_1 : dmal = audio_dmal[0]; //$0E
-    9'b0001_0100_1 : dmal = audio_dmal[1]; //$10
-    9'b0001_0110_1 : dmal = audio_dmal[2]; //$12
-    9'b0001_1000_1 : dmal = audio_dmal[3]; //$14
-    default        : dmal = 0;
-  endcase
+reg [3:0] slot;
+always @ (posedge clk) begin
+  slot[0] <= hpos[8:1] == 8'h12; //$0E
+  slot[1] <= hpos[8:1] == 8'h14; //$10
+  slot[2] <= hpos[8:1] == 8'h16; //$12
+  slot[3] <= hpos[8:1] == 8'h18; //$14
 end
+
+always @ (*) dmal = hpos[0] && |(slot & audio_dmal);
 
 // dma cycle request
 assign dma = dmal;
 
 // channel dmas encoding
-always @ (*) begin
-  case (hpos)
-    9'b0001_0010_1 : dmas = audio_dmas[0]; //$0E
-    9'b0001_0100_1 : dmas = audio_dmas[1]; //$10
-    9'b0001_0110_1 : dmas = audio_dmas[2]; //$12
-    9'b0001_1000_1 : dmas = audio_dmas[3]; //$14
-    default        : dmas = 0;
-  endcase
-end
+always @ (*) dmas = hpos[0] && |(slot & audio_dmas);
 
 // dma channel select
 always @ (*) begin

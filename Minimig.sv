@@ -1512,7 +1512,7 @@ IIR_filter #(0) lpf4400
 	.ce(clk7_en | clk7n_en),
 	.sample_ce(1),
 
-	.cx (40'd4304835800),
+	.cx (40'd4051610165),
 	.cx0(1),
 	.cy0(-2088941),
 	
@@ -1535,7 +1535,7 @@ IIR_filter #(0) lpf3275
 	.ce(clk7_en | clk7n_en),
 	.sample_ce(1),
 
-	.cx (40'd8536629),
+	.cx (40'd7505597),
 	.cx0(2),
 	.cx1(1),
 	.cy0(-4182432),

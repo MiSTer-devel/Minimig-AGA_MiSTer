@@ -261,9 +261,10 @@ end
 //generate load signal when plane 1 is written
 always @(posedge clk) if (clk7_en) load <= reg_address_in[8:1] == BPL1DAT[8:1];
 
+reg seen_bpl1dat_this_line;
 wire ocs_bplcon1_write = clk7_en && (reg_address_in[8:1] == BPLCON1[8:1]);
 wire [15:0] bplcon1_effective = ocs_bplcon1_write ? data_in : bplcon1;
-wire [7:0] ocs_bplcon1_effective = bplcon1_effective[7:0];
+wire [7:0] ocs_bplcon1_effective = (aga || !seen_bpl1dat_this_line) ? bplcon1_effective[7:0] : bplcon1[7:0];
 wire [3:0] ocs_phase_pf1 = ocs_bplcon1_effective[3:0];
 wire [3:0] ocs_phase_pf2 = ocs_bplcon1_effective[7:4];
 
@@ -296,7 +297,6 @@ reg [4:0]  ocs_pipe [1:8];
 reg ocs_pending_pf1, ocs_pending_pf2;
 reg ocs_trigger;
 reg ocs_trigger_delay;
-reg seen_bpl1dat_this_line;
 
 
 localparam [1:0] OCS_OWN_IDLE         = 2'd0;
@@ -403,7 +403,7 @@ always @(posedge clk) begin
         if (!aga || (aga_subphase == (ocs_i[0] ? aga_shift_phase_pf1 : aga_shift_phase_pf2)))
           ocs_active[ocs_i] <= {ocs_active[ocs_i][14:0],1'b0};
 
-      if (ocs_same_phase) begin
+      if (ocs_same_phase && (aga || ocs_snapshot_event || (ocs_pending_pf1 == ocs_pending_pf2))) begin
         if (ocs_match_pf1 && (ocs_snapshot_event || ocs_pending_pf1)) begin
           for (ocs_i=1; ocs_i<=8; ocs_i=ocs_i+1)
             if (planes >= ocs_i[3:0])
@@ -445,6 +445,7 @@ always @(posedge clk) begin
           seen_bpl1dat_this_line <= 1;
       end
     end else begin
+      if (clk7_en) ocs_hcmp <= strhor ? 9'd2 : ocs_hcmp + 9'd1;
       seen_bpl1dat_this_line <= 0;
     end
     aga_shift_phase_pf1 <= 2'b00;
@@ -564,6 +565,22 @@ wire [8:1] ocs_raw = {2'b00,
                        ocs_pipe[6][3],ocs_pipe[5][3],ocs_pipe[4][3],
                        ocs_pipe[3][3],ocs_pipe[2][3],ocs_pipe[1][3]};
 wire [8:1] ocs_bpldata = ocs_trigger ? ocs_raw : 8'b0;
+
+reg ocs_bplcon1_midline;
+always @(posedge clk) begin
+  if (reset || aga || !lores_fmode0)
+    ocs_bplcon1_midline <= 1'b0;
+  else if (clk7_en) begin
+    if (strhor)
+      ocs_bplcon1_midline <= 1'b0;
+    else if (ocs_bplcon1_write && seen_bpl1dat_this_line && (data_in[7:0] != bplcon1[7:0]))
+      ocs_bplcon1_midline <= 1'b1;
+  end
+end
+
+reg [8:1] ocs_mid_bpldata;
+always @(posedge clk)
+  if (clk7_en) ocs_mid_bpldata <= ocs_raw;
 
 wire use_ocs_pending_stream = lores_fmode0 &&
                               (ocs_immediate_ownership_now ||
@@ -720,7 +737,8 @@ denise_bitplane_shifter bplshft8
 
 
 assign bpldata = aga ? ((lores_fmode0 && aga_use_pending_d) ? aga_bpldata : legacy_bpldata)
-                     : (use_ocs_pending_stream ? ocs_bpldata : legacy_bpldata);
+                     : (use_ocs_pending_stream ? ocs_bpldata
+                        : ocs_bplcon1_midline ? ocs_mid_bpldata : legacy_bpldata);
 
 endmodule
 
