@@ -279,11 +279,17 @@ always @ (posedge clk) begin
   end
 end
 
+reg vbl_r, vblend_r;
+always @ (posedge clk) begin
+  vbl_r    <= vbl;
+  vblend_r <= vblend;
+end
+
 //generate reqdma signal
 always @ (*) begin
   if (enable && hpos[1:0]==2'b01)
   begin
-    if (vblend || (sprvstop && ~vbl))
+    if (vblend_r || (sprvstop && ~vbl_r))
     begin
       reqdma = 1;
       if (hpos[2])

@@ -273,6 +273,7 @@ wire  dma_ref;        //refresh dma slots
 
 agnus_refresh ref1
 (
+	.clk(clk),
 	.hpos(hpos),
 	.dma(dma_ref)
 );

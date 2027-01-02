@@ -492,7 +492,9 @@ end
 
 // generate dma signal
 // for a dma to happen plane must be less than BPU, dma must be enabled and data fetch must be true
-assign dma = (ddfrun) && dmaena_delayed[1] && hpos[0] && (plane[4:0] < {1'b0,bpu[3:0]}) ? 1'b1 : 1'b0;
+reg [3:0] bpu_r;
+always @(posedge clk) bpu_r <= bpu;
+assign dma = (ddfrun) && dmaena_delayed[1] && hpos[0] && (plane[4:0] < {1'b0,bpu_r[3:0]}) ? 1'b1 : 1'b0;
 
 // adjust BPLxMOD for scandoubling
 // AMR - incorporate a delay too

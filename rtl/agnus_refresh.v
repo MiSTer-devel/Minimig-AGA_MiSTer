@@ -3,19 +3,23 @@
 
 module agnus_refresh
 (
+	input	clk,
 	input	[8:0] hpos,
-	output	reg dma
+	output	dma
 );
 
 //dma request
-always @(hpos)
-	case (hpos)
-		9'b0000_0100_1 : dma = 1'b1;
-		9'b0000_0110_1 : dma = 1'b1;
-		9'b0000_1000_1 : dma = 1'b1;
-		9'b0000_1010_1 : dma = 1'b1;
-		default        : dma = 1'b0;
+reg slot;
+always @(posedge clk)
+	case (hpos[8:1])
+		8'h04   : slot <= 1'b1;
+		8'h06   : slot <= 1'b1;
+		8'h08   : slot <= 1'b1;
+		8'h0A   : slot <= 1'b1;
+		default : slot <= 1'b0;
 	endcase
+
+assign dma = slot & hpos[0];
 
 
 endmodule

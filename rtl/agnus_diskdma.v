@@ -33,16 +33,16 @@ reg		dmaslot;				//indicates if the current slot can be used to transfer data
 //nominally disk DMA uses 3 slots: 08, 0A and 0C
 //refresh slots: 00, 02, 04 and 06 are used for higher transfer speed
 //hint: Agnus hpos counter is advanced by 4 CCK cycles
-always @(*)
+always @(posedge clk)
 	case (hpos[8:1])
-		8'h04:	 dmaslot = speed;
-		8'h06:	 dmaslot = speed;
-		8'h08:	 dmaslot = speed;
-		8'h0A:	 dmaslot = speed;
-		8'h0C:	 dmaslot = 1;
-		8'h0E:	 dmaslot = 1;
-		8'h10:	 dmaslot = 1;
-		default: dmaslot = 0;
+		8'h04:	 dmaslot <= speed;
+		8'h06:	 dmaslot <= speed;
+		8'h08:	 dmaslot <= speed;
+		8'h0A:	 dmaslot <= speed;
+		8'h0C:	 dmaslot <= 1;
+		8'h0E:	 dmaslot <= 1;
+		8'h10:	 dmaslot <= 1;
+		default: dmaslot <= 0;
 	endcase
 
 //dma request
