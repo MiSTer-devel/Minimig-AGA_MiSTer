@@ -38,6 +38,7 @@ entity TG68K_MMU030 is
 		p_ack      : in  std_logic;
 		p_rd       : in  std_logic_vector(15 downto 0);
 		stall      : out std_logic;
+		walk       : out std_logic;
 
 		cmd_go     : in  std_logic;
 		cmd_op     : in  std_logic_vector(2 downto 0);
@@ -279,6 +280,7 @@ begin
 	         else '0';
 
 	stall <= '1' when st /= S_IDLE or (need = '1' and xv = '0' and u_hit = '0') else '0';
+	walk  <= '1' when st /= S_IDLE else '0';
 	fault <= f_hold;
 
 	take_l(31 downto 8) <= (others => '0') when st /= S_IDLE or (need_a = '1' and xv = '1') else
