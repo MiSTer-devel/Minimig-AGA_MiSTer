@@ -69,9 +69,6 @@ reg    intreq2;        //buffered interrupt request
 reg    dmasen;          //pointer register reloading request
 reg    penhi;          //enable high byte of sample buffer
 
-reg silence;  // AMR: disable audio if repeat length is 1
-reg silence_d;  // AMR: disable audio if repeat length is 1
-reg dmaena_d;
 
 
 //length register bus write
@@ -163,24 +160,10 @@ assign perfin = (percnt[15:0]==1 && cck) ? 1'b1 : 1'b0;
 //length counter
 always @(posedge clk) begin
   if (clk7_en) begin
-    if (lencntrld && cck) begin //load length counter from audio length register
+    if (lencntrld && cck) //load length counter from audio length register
       lencnt[15:0] <= (audlen[15:0]);
-      silence<=1'b0;
-      if(audlen==1 || audlen==0)
-         silence<=1'b1;
-    end else if (lencount && cck)//length counter count down
+    else if (lencount && cck)//length counter count down
       lencnt[15:0] <= (lencnt[15:0] - 1'd1);
-    // Silence fix
-    dmaena_d<=dmaena;
-    if(dmaena_d==1'b1 && dmaena==1'b0) begin
-      silence_d<=1'b1; // Prevent next write from unsilencing the channel.
-      silence<=1'b1;
-    end
-    if(AUDxDAT && cck)  // Unsilence the channel if the CPU writes to AUDxDAT
-      if(silence_d)
-        silence_d<=1'b0;
-      else
-        silence<=1'b0;
   end
 end
 
@@ -198,10 +181,10 @@ always @(posedge clk) begin
 end
 
 //assign sample[7:0] = penhi ? datbuf[15:8] : datbuf[7:0];
-assign sample[7:0] = silence ? 8'b0 : (penhi ? datbuf[15:8] : datbuf[7:0]);
+assign sample[7:0] = penhi ? datbuf[15:8] : datbuf[7:0];
 
 // By: OKK (The correct way Paula really works!)
-assign sample_okk[7:0] = (silence | !volgate ? 8'b0 : (penhi ? datbuf[15:8] : datbuf[7:0])); // pwm volume gated sample output
+assign sample_okk[7:0] = (!volgate ? 8'b0 : (penhi ? datbuf[15:8] : datbuf[7:0])); // pwm volume gated sample output
 
 //volume output
 assign volume[6:0] = audvol[6:0];
@@ -355,7 +338,7 @@ always @(*) begin
         audio_next = AUDIO_STATE_3;
         AUDxDR = 1'b1;
         AUDxIR = 1'b0;
-        lencount = ~lenfin;
+        lencount = 1'b0;
         pbufld1 = 1'b1;  //new data has been just received so put it in the output buffer
         percntrld = 1'b1;
         volcntrld = 1'b1;
