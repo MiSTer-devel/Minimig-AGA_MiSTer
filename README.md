@@ -219,6 +219,8 @@ MiSTer project by Sorgelig ([MiSTer](https://github.com/MiSTer-devel)).
 
 TG68K.C core by Tobias Gubener.
 
+Thanks to Carlo Pastore for the undocumented planar to chunky mode of Akiko and the demo that shows it ([OKIKA Face to Face](https://xenobiotical.itch.io/okika-face-to-face-amiga-cd32)).
+
 
 ## Links & more info
 
