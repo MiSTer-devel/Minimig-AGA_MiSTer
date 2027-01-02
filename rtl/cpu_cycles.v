@@ -78,6 +78,10 @@ wire [19:0] movem_e = {1'b1, 3'd4, 2'd0, 5'd2, mv_cc, 1'b0};
 
 wire misc = (opc_l[15:3] == 13'h09CE);
 
+wire       mv_op = (opc_l[15:14] == 2'b00) & |opc_l[13:12];
+wire       ad_op = (opc_l[15:12] == 4'h9 || opc_l[15:12] == 4'hB || opc_l[15:12] == 4'hD) & &opc_l[7:6];
+wire [1:0] ea_sz = mv_op ? {opc_l[13] & ~opc_l[12], opc_l[13] & opc_l[12]} : ad_op ? {opc_l[8], ~opc_l[8]} : opc_l[7:6];
+
 reg  [5:0] cyc_i;
 reg  [4:0] ea_i;
 reg [19:0] cyc_e;
@@ -99,7 +103,7 @@ always @(posedge clk) begin
 	opc_q <= opc_l;
 	snd_q <= snd_l;
 	op_q  <= op_e;
-	ea_i  <= ea_rom[{op_e[18:16], movem ? 2'b01 : opc_l[7:6], opc_l[5:0]}];
+	ea_i  <= ea_rom[{op_e[18:16], movem ? 2'b01 : ea_sz, opc_l[5:0]}];
 end
 
 wire [2:0] eacl  = op_q[18:16];
@@ -137,7 +141,8 @@ wire bcc_o = (opc[15:12] == 4'h6) && (opc[11:8] > 4'h1)
 
 reg  [1:0] prev_t;
 wire [4:0] ov1  = (op_h < {3'b0, ea_t}) ? op_h : {3'b0, ea_t};
-wire [8:0] cc   = {1'b0, op_cc} + {2'b0, ea_cc} - {4'b0, ov1};
+wire       sh020 = m020 & (opc_q[15:12] == 4'hE) & ~&opc_q[7:6] & ~opc_q[5] & ~^opc_q[4:3];
+wire [8:0] cc   = {1'b0, op_cc} + {2'b0, ea_cc} - {4'b0, ov1} + (sh020 ? 9'd2 : 9'd0);
 wire [5:0] head = ea_v ? ({1'b0, ea_h} + (ea_ph ? {1'b0, op_h} : 6'd0)) : {1'b0, op_h};
 wire [5:0] ov2  = (head < {4'b0, prev_t}) ? head : {4'b0, prev_t};
 wire [8:0] net  = cc - {3'b0, ov2};
